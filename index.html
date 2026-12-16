@@ -15,7 +15,7 @@
         body {
             margin: 0;
             overflow: hidden;
-            background-color: #ff9a76;
+            background-color: #f4a28c;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
         #ui {
@@ -24,32 +24,33 @@
             left: 16px;
             right: 16px;
             color: white;
-            background: rgba(20, 10, 15, 0.5);
+            background: rgba(18, 10, 12, 0.52);
             padding: 12px 16px;
-            border-radius: 12px;
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
+            border-radius: 14px;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             pointer-events: none;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            max-width: 340px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            max-width: 330px;
+            transition: opacity 0.6s ease;
         }
         h1 {
             margin: 0 0 4px 0;
             font-size: 1.05rem;
-            color: #ffccd5;
+            font-weight: 600;
+            color: #ffd6de;
         }
         p {
             margin: 2px 0;
             font-size: 0.8rem;
-            color: #f0f0f0;
+            color: #f2f2f2;
         }
-        /* Virtual Joystick Visuals */
         #joy-base {
             position: absolute;
             width: 110px;
             height: 110px;
             border-radius: 50%;
-            background: rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.14);
             border: 2px solid rgba(255, 255, 255, 0.35);
             transform: translate(-50%, -50%);
             display: none;
@@ -62,7 +63,7 @@
             width: 44px;
             height: 44px;
             border-radius: 50%;
-            background: rgba(255, 204, 213, 0.75);
+            background: rgba(255, 190, 205, 0.8);
             transform: translate(-50%, -50%);
         }
     </style>
@@ -78,38 +79,42 @@
         <div id="joy-knob"></div>
     </div>
 
-    <!-- Load Three.js from CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
     <script>
-        // --- 1. SCENE, CAMERA, RENDERER & ATMOSPHERE ---
+        // --- 1. SCENE, SKY & LIGHTING ---
         const scene = new THREE.Scene();
-        const skyColor = new THREE.Color(0xffb5a7);
-        scene.background = skyColor;
-        scene.fog = new THREE.FogExp2(0xffb5a7, 0.017);
+        const fogColor = new THREE.Color(0xf7b29e);
+        scene.background = fogColor;
+        scene.fog = new THREE.FogExp2(0xf7b29e, 0.016);
 
-        const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 130);
+        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 135);
         camera.position.set(0, 2.2, 0);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        // Cap pixel ratio at 1.5 for smooth mobile framerates
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
         document.body.appendChild(renderer.domElement);
 
-        // --- 2. LIGHTING ---
-        const ambientLight = new THREE.HemisphereLight(0xffe5d9, 0x2d4c1e, 0.9);
-        scene.add(ambientLight);
+        // Rich multi-directional lighting to reveal curved rose petals
+        const hemiLight = new THREE.HemisphereLight(0xfff0e6, 0x1e3814, 0.95);
+        scene.add(hemiLight);
 
-        const sunLight = new THREE.DirectionalLight(0xffeedd, 1.1);
-        sunLight.position.set(50, 80, -60);
+        const sunLight = new THREE.DirectionalLight(0xffe6cc, 1.35);
+        sunLight.position.set(45, 75, -55);
         scene.add(sunLight);
 
-        // --- 3. VALLEY TERRAIN MATH ---
+        const rimLight = new THREE.DirectionalLight(0xffb3c1, 0.55);
+        rimLight.position.set(-40, 25, 50);
+        scene.add(rimLight);
+
+        // --- 2. VALLEY TERRAIN MATH ---
         function getTerrainHeight(x, z) {
-            const valleyWalls = Math.pow(Math.abs(x) * 0.032, 2.15) * 8;
+            const valleyWalls = Math.pow(Math.abs(x) * 0.032, 2.15) * 8.2;
             const rollingHills = Math.sin(x * 0.07) * Math.cos(z * 0.07) * 1.8
-                               + Math.sin(x * 0.18 + z * 0.14) * 0.5;
+                               + Math.sin(x * 0.18 + z * 0.14) * 0.45;
             return valleyWalls + rollingHills;
         }
 
@@ -118,91 +123,435 @@
             return n - Math.floor(n);
         }
 
-        // --- 4. SHARED GEOMETRIES & MATERIALS ---
-        const groundMat = new THREE.MeshStandardMaterial({
-            color: 0x386628,
-            roughness: 0.9,
-            flatShading: true
-        });
+        // --- 3. GEOMETRY MERGER UTILITY ---
+        function mergeGeometries(geos) {
+            let totalVerts = 0;
+            let totalIndices = 0;
+            for (const g of geos) {
+                totalVerts += g.attributes.position.count;
+                totalIndices += g.index ? g.index.count : g.attributes.position.count;
+            }
+            const positions = new Float32Array(totalVerts * 3);
+            const normals = new Float32Array(totalVerts * 3);
+            const colors = new Float32Array(totalVerts * 3);
+            const indices = new Uint32Array(totalIndices);
 
-        const stemMat = new THREE.MeshStandardMaterial({ color: 0x1e4d18, roughness: 0.8 });
-        const leafMat = new THREE.MeshStandardMaterial({ color: 0x2b6e22, roughness: 0.7 });
+            let vOffset = 0;
+            let iOffset = 0;
 
-        const roseColors = [0xd90429, 0xef233c, 0x9b0014, 0xc9184a];
-        const roseMats = roseColors.map(c => new THREE.MeshStandardMaterial({
-            color: c,
-            roughness: 0.45
-        }));
+            for (const g of geos) {
+                const pos = g.attributes.position;
+                const norm = g.attributes.normal;
+                const col = g.attributes.color;
 
-        const stemGeo = new THREE.CylinderGeometry(0.025, 0.035, 1, 5);
-        stemGeo.translate(0, 0.5, 0);
+                for (let i = 0; i < pos.count; i++) {
+                    positions[(vOffset + i) * 3] = pos.getX(i);
+                    positions[(vOffset + i) * 3 + 1] = pos.getY(i);
+                    positions[(vOffset + i) * 3 + 2] = pos.getZ(i);
 
-        const leafGeo = new THREE.ConeGeometry(0.12, 0.3, 4);
-        leafGeo.scale(1, 1, 0.2);
+                    normals[(vOffset + i) * 3] = norm ? norm.getX(i) : 0;
+                    normals[(vOffset + i) * 3 + 1] = norm ? norm.getY(i) : 1;
+                    normals[(vOffset + i) * 3 + 2] = norm ? norm.getZ(i) : 0;
 
-        const budGeo = new THREE.ConeGeometry(0.11, 0.32, 6);
-        budGeo.translate(0, 0.16, 0);
+                    colors[(vOffset + i) * 3] = col ? col.getX(i) : 1;
+                    colors[(vOffset + i) * 3 + 1] = col ? col.getY(i) : 1;
+                    colors[(vOffset + i) * 3 + 2] = col ? col.getZ(i) : 1;
+                }
 
-        const outerPetalGeo = new THREE.DodecahedronGeometry(0.24, 1);
-        outerPetalGeo.scale(1.1, 0.75, 1.1);
-        const innerPetalGeo = new THREE.DodecahedronGeometry(0.15, 0);
-        innerPetalGeo.translate(0, 0.08, 0);
-
-        // --- 5. PROCEDURAL ROSE BUILDER ---
-        function createRoseMesh(isBloomed, colorMat, scale, rotationY) {
-            const roseGroup = new THREE.Group();
-
-            const stemHeight = 0.7 + scale * 0.5;
-            const stem = new THREE.Mesh(stemGeo, stemMat);
-            stem.scale.set(1, stemHeight, 1);
-            roseGroup.add(stem);
-
-            const leaf1 = new THREE.Mesh(leafGeo, leafMat);
-            leaf1.position.set(0.08, stemHeight * 0.45, 0);
-            leaf1.rotation.set(0.3, 0, -0.9);
-            roseGroup.add(leaf1);
-
-            const leaf2 = new THREE.Mesh(leafGeo, leafMat);
-            leaf2.position.set(-0.08, stemHeight * 0.65, 0.04);
-            leaf2.rotation.set(-0.3, 0.5, 0.9);
-            roseGroup.add(leaf2);
-
-            if (isBloomed) {
-                const outer = new THREE.Mesh(outerPetalGeo, colorMat);
-                outer.position.y = stemHeight;
-                roseGroup.add(outer);
-
-                const inner = new THREE.Mesh(innerPetalGeo, colorMat);
-                inner.position.y = stemHeight + 0.04;
-                inner.rotation.y = 0.8;
-                roseGroup.add(inner);
-            } else {
-                const bud = new THREE.Mesh(budGeo, colorMat);
-                bud.position.y = stemHeight;
-                roseGroup.add(bud);
-
-                const sepal = new THREE.Mesh(budGeo, stemMat);
-                sepal.scale.set(1.08, 0.45, 1.08);
-                sepal.position.y = stemHeight - 0.01;
-                roseGroup.add(sepal);
+                if (g.index) {
+                    for (let i = 0; i < g.index.count; i++) {
+                        indices[iOffset + i] = g.index.getX(i) + vOffset;
+                    }
+                    iOffset += g.index.count;
+                } else {
+                    for (let i = 0; i < pos.count; i++) {
+                        indices[iOffset + i] = i + vOffset;
+                    }
+                    iOffset += pos.count;
+                }
+                vOffset += pos.count;
             }
 
-            roseGroup.scale.setScalar(scale);
-            roseGroup.rotation.y = rotationY;
-            return roseGroup;
+            const merged = new THREE.BufferGeometry();
+            merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+            merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            merged.setIndex(new THREE.BufferAttribute(indices, 1));
+            return merged;
         }
 
-        // --- 6. INFINITE CHUNK SYSTEM (Mobile Optimized) ---
+        function colorizeGeometry(geo, bottomHex, topHex, minY, maxY) {
+            const pos = geo.attributes.position;
+            const colors = new Float32Array(pos.count * 3);
+            const c1 = new THREE.Color(bottomHex);
+            const c2 = new THREE.Color(topHex);
+            const tmp = new THREE.Color();
+            const span = Math.max(0.001, maxY - minY);
+
+            for (let i = 0; i < pos.count; i++) {
+                const t = Math.max(0, Math.min(1, (pos.getY(i) - minY) / span));
+                tmp.copy(c1).lerp(c2, t);
+                colors[i * 3] = tmp.r;
+                colors[i * 3 + 1] = tmp.g;
+                colors[i * 3 + 2] = tmp.b;
+            }
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            return geo;
+        }
+
+        // --- 4. REALISTIC SCULPTED BOTANICAL GEOMETRIES ---
+
+        // A. Single Sculpted Rose Petal (cupped center + curled outer rim)
+        function createSculptedPetal(width, height, cupDepth, curlOut) {
+            const geo = new THREE.PlaneGeometry(width, height, 6, 7);
+            geo.translate(0, height * 0.5, 0); // Pivot at petal base
+            const pos = geo.attributes.position;
+            const colors = new Float32Array(pos.count * 3);
+
+            const deepBase = new THREE.Color(0x4a000d);   // Deep velvety core
+            const midCrimson = new THREE.Color(0xb80424); // Rich rose red
+            const brightTip = new THREE.Color(0xe61938);  // Sunlit crimson edge
+            const tmp = new THREE.Color();
+
+            for (let i = 0; i < pos.count; i++) {
+                let x = pos.getX(i);
+                let y = pos.getY(i);
+                const u = x / (width * 0.5); // -1 to 1 across width
+                const v = y / height;        // 0 to 1 from base to tip
+
+                // Heart/teardrop petal silhouette
+                const silhouette = Math.sin(Math.pow(v, 0.72) * Math.PI);
+                x *= (0.35 + 0.85 * silhouette);
+
+                // Round top edge slightly
+                y -= Math.pow(Math.abs(u), 2.4) * height * 0.14 * v;
+
+                // Cup inward horizontally + curl lip outward at top
+                const cup = (1.0 - u * u) * Math.sin(v * Math.PI) * cupDepth;
+                const lipCurl = Math.pow(Math.max(0, v - 0.55) / 0.45, 2.0) * curlOut;
+                const z = cup - lipCurl;
+
+                pos.setXYZ(i, x, y, z);
+
+                // Vertex color shading from dark core to bright velvet edge
+                if (v < 0.45) {
+                    tmp.copy(deepBase).lerp(midCrimson, v / 0.45);
+                } else {
+                    tmp.copy(midCrimson).lerp(brightTip, (v - 0.45) / 0.55);
+                }
+                colors[i * 3] = tmp.r;
+                colors[i * 3 + 1] = tmp.g;
+                colors[i * 3 + 2] = tmp.b;
+            }
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        // B. Single Serrated Rose Leaflet
+        function createLeafletGeo(length, width) {
+            const geo = new THREE.PlaneGeometry(width, length, 4, 6);
+            geo.translate(0, length * 0.5, 0);
+            const pos = geo.attributes.position;
+            const colors = new Float32Array(pos.count * 3);
+
+            const stemGreen = new THREE.Color(0x163812);
+            const leafGreen = new THREE.Color(0x2d6622);
+            const tipGreen = new THREE.Color(0x3f822e);
+            const tmp = new THREE.Color();
+
+            for (let i = 0; i < pos.count; i++) {
+                let x = pos.getX(i);
+                let y = pos.getY(i);
+                const u = x / (width * 0.5);
+                const v = y / length;
+
+                // Pointed oval shape with subtle serration
+                const taper = Math.sin(Math.pow(v, 0.8) * Math.PI);
+                const serration = 1.0 + Math.sin(v * Math.PI * 6) * 0.08 * (1 - v);
+                x *= taper * serration;
+
+                // V-fold along center vein + gentle downward droop
+                const vFold = Math.abs(u) * 0.025;
+                const droop = -Math.pow(v, 2.0) * length * 0.22;
+
+                pos.setXYZ(i, x, y, vFold + droop);
+
+                tmp.copy(stemGreen).lerp(leafGreen, Math.min(1, v * 1.4));
+                if (v > 0.6) tmp.lerp(tipGreen, (v - 0.6) / 0.4);
+                colors[i * 3] = tmp.r;
+                colors[i * 3 + 1] = tmp.g;
+                colors[i * 3 + 2] = tmp.b;
+            }
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        // C. Build Full Stem + Thorns + Compound Leaves Geometry (Height = 1.05)
+        function buildStemAndLeavesGeometry() {
+            const parts = [];
+
+            // Curved main stem using CatmullRomCurve3
+            const curve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(0.015, 0.35, 0.01),
+                new THREE.Vector3(-0.01, 0.72, 0.025),
+                new THREE.Vector3(0.005, 1.05, 0.015)
+            ]);
+            const stemGeo = new THREE.TubeGeometry(curve, 10, 0.016, 6, false);
+            colorizeGeometry(stemGeo, 0x183612, 0x2b5e1e, 0, 1.05);
+            parts.push(stemGeo);
+
+            // Small thorns along stem
+            const thornHeights = [0.22, 0.48, 0.76];
+            thornHeights.forEach((t, idx) => {
+                const pt = curve.getPoint(t);
+                const thorn = new THREE.ConeGeometry(0.012, 0.045, 4);
+                thorn.rotateZ(-Math.PI * 0.42);
+                thorn.rotateY(idx * 2.1);
+                thorn.translate(pt.x, pt.y, pt.z);
+                colorizeGeometry(thorn, 0x3b2316, 0x5c2018, pt.y - 0.03, pt.y + 0.03);
+                parts.push(thorn);
+            });
+
+            // 3 Compound Leaf Branches (each has 1 terminal leaflet + 2 side leaflets)
+            const branchConfigs = [
+                { t: 0.32, rotY: 0.4, tilt: 0.85, scale: 1.05 },
+                { t: 0.56, rotY: 3.5, tilt: 0.78, scale: 0.95 },
+                { t: 0.78, rotY: 1.9, tilt: 0.70, scale: 0.80 }
+            ];
+
+            branchConfigs.forEach(cfg => {
+                const origin = curve.getPoint(cfg.t);
+                const branchGroup = new THREE.Matrix4();
+                const rotMat = new THREE.Matrix4().makeRotationY(cfg.rotY);
+                const tiltMat = new THREE.Matrix4().makeRotationX(cfg.tilt);
+                const transMat = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z);
+                branchGroup.multiply(transMat).multiply(rotMat).multiply(tiltMat);
+
+                // Petiole (leaf stalk)
+                const stalk = new THREE.CylinderGeometry(0.006, 0.009, 0.22 * cfg.scale, 4);
+                stalk.translate(0, 0.11 * cfg.scale, 0);
+                colorizeGeometry(stalk, 0x1d4216, 0x2d6622, 0, 0.22 * cfg.scale);
+                stalk.applyMatrix4(branchGroup);
+                parts.push(stalk);
+
+                // Terminal Leaflet
+                const mainLeaf = createLeafletGeo(0.24 * cfg.scale, 0.14 * cfg.scale);
+                mainLeaf.rotateX(0.25);
+                mainLeaf.translate(0, 0.20 * cfg.scale, 0);
+                mainLeaf.applyMatrix4(branchGroup);
+                parts.push(mainLeaf);
+
+                // Left & Right Side Leaflets
+                [-1, 1].forEach(side => {
+                    const sideLeaf = createLeafletGeo(0.18 * cfg.scale, 0.11 * cfg.scale);
+                    sideLeaf.rotateZ(side * -1.05);
+                    sideLeaf.rotateX(0.35);
+                    sideLeaf.translate(side * 0.02 * cfg.scale, 0.12 * cfg.scale, 0);
+                    sideLeaf.applyMatrix4(branchGroup);
+                    parts.push(sideLeaf);
+                });
+            });
+
+            return mergeGeometries(parts);
+        }
+
+        // D. Build Full-Bloom 14-Petal Sculpted Red Rose Head
+        function buildBloomedRoseHead() {
+            const parts = [];
+            const headBaseY = 1.05;
+
+            // Green receptacle & 5 reflexed sepals underneath bloom
+            const receptacle = new THREE.SphereGeometry(0.042, 8, 6);
+            receptacle.scale(1, 0.85, 1);
+            receptacle.translate(0.005, headBaseY, 0.015);
+            colorizeGeometry(receptacle, 0x1c4215, 0x2f6b22, headBaseY - 0.04, headBaseY + 0.04);
+            parts.push(receptacle);
+
+            for (let s = 0; s < 5; s++) {
+                const sepal = createLeafletGeo(0.13, 0.042);
+                sepal.rotateX(1.35); // Curl downward under petals
+                sepal.rotateY((s / 5) * Math.PI * 2);
+                sepal.translate(0.005, headBaseY + 0.01, 0.015);
+                parts.push(sepal);
+            }
+
+            // 14 Spiral Petals from tight inner cone to wide outer bloom
+            const totalPetals = 14;
+            const goldenAngle = 2.39996; // 137.5 degrees in radians
+
+            for (let i = 0; i < totalPetals; i++) {
+                const progress = i / (totalPetals - 1); // 0 = innermost, 1 = outermost
+                const width = 0.11 + progress * 0.16;
+                const height = 0.15 + progress * 0.11;
+                const cupDepth = 0.032 + progress * 0.025;
+                const curlOut = 0.01 + Math.pow(progress, 1.5) * 0.065;
+
+                const petal = createSculptedPetal(width, height, cupDepth, curlOut);
+
+                // Inner petals stand upright in a tight swirl; outer petals open wide
+                const tiltOut = 0.16 + Math.pow(progress, 0.85) * 0.92;
+                const radius = 0.012 + progress * 0.055;
+                const angle = i * goldenAngle;
+
+                petal.rotateX(tiltOut);
+                petal.translate(0, 0, radius);
+                petal.rotateY(angle);
+                petal.translate(0.005, headBaseY + 0.015 + (1 - progress) * 0.02, 0.015);
+
+                parts.push(petal);
+            }
+
+            return mergeGeometries(parts);
+        }
+
+        // E. Build Realistic Closed Rosebud with Tight Spiral Petals & Hugging Sepals
+        function buildRosebudHead() {
+            const parts = [];
+            const headBaseY = 1.05;
+
+            // Swollen green hip/receptacle
+            const receptacle = new THREE.SphereGeometry(0.036, 8, 6);
+            receptacle.scale(1, 1.15, 1);
+            receptacle.translate(0.005, headBaseY, 0.015);
+            colorizeGeometry(receptacle, 0x1b3d14, 0x2f6922, headBaseY - 0.04, headBaseY + 0.04);
+            parts.push(receptacle);
+
+            // 5 Tightly Furled Spiral Petals forming a pointed teardrop bud
+            for (let i = 0; i < 5; i++) {
+                const progress = i / 4;
+                const petal = createSculptedPetal(0.11 + progress * 0.03, 0.18 + progress * 0.02, 0.042, 0.008);
+                // Tilt inward slightly at top to form a closed pointed bud
+                petal.rotateX(-0.08 + progress * 0.14);
+                petal.translate(0, 0, 0.014 + progress * 0.012);
+                petal.rotateY(i * 2.35);
+                petal.translate(0.005, headBaseY + 0.02, 0.015);
+                parts.push(petal);
+            }
+
+            // 5 Long Pointed Green Sepals clasping the sides of the bud
+            for (let s = 0; s < 5; s++) {
+                const sepal = createLeafletGeo(0.17, 0.035);
+                sepal.rotateX(0.22); // Hug close to the bud with slightly flared tips
+                sepal.rotateY((s / 5) * Math.PI * 2 + 0.3);
+                sepal.translate(0.005, headBaseY + 0.01, 0.015);
+                parts.push(sepal);
+            }
+
+            return mergeGeometries(parts);
+        }
+
+        // Build the two complete plant geometries (Stem + Leaves + Head)
+        const sharedStemAndLeaves = buildStemAndLeavesGeometry();
+        const fullBloomedRoseGeo = mergeGeometries([sharedStemAndLeaves, buildBloomedRoseHead()]);
+        const fullRosebudGeo = mergeGeometries([sharedStemAndLeaves, buildRosebudHead()]);
+
+        // --- 5. WIND SHADER MATERIAL (Makes every rose & leaf sway in the breeze) ---
+        const windUniforms = {
+            uTime: { value: 0 }
+        };
+
+        const plantMaterial = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.58,
+            metalness: 0.04,
+            side: THREE.DoubleSide
+        });
+
+        plantMaterial.onBeforeCompile = (shader) => {
+            shader.uniforms.uTime = windUniforms.uTime;
+            shader.vertexShader = `
+                uniform float uTime;
+                ${shader.vertexShader}
+            `.replace(
+                `#include <begin_vertex>`,
+                `#include <begin_vertex>
+                // Calculate world anchor of this rose instance
+                vec4 worldOrigin = vec4(0.0, 0.0, 0.0, 1.0);
+                #ifdef USE_INSTANCING
+                    worldOrigin = instanceMatrix * worldOrigin;
+                #endif
+
+                // Rolling wind wave traveling across the valley
+                float wave1 = sin(uTime * 1.9 + worldOrigin.x * 0.22 + worldOrigin.z * 0.16);
+                float wave2 = cos(uTime * 3.1 + worldOrigin.x * 0.45 - worldOrigin.z * 0.35) * 0.35;
+                float gust = (wave1 + wave2 + 0.35);
+
+                // Bend increases quadratically with height (base stays rooted in soil)
+                float bendFactor = pow(max(0.0, position.y), 1.75) * 0.11;
+                transformed.x += gust * bendFactor;
+                transformed.z += gust * bendFactor * 0.55;
+                `
+            );
+        };
+
+        // --- 6. GRASS BLADES & DRIFTING PETAL PARTICLES ---
+        function buildGrassTuftGeo() {
+            const blades = [];
+            for (let b = 0; b < 3; b++) {
+                const blade = new THREE.PlaneGeometry(0.035, 0.28, 1, 3);
+                blade.translate(0, 0.14, 0);
+                const pos = blade.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                    const y = pos.getY(i);
+                    const t = y / 0.28;
+                    pos.setX(i, pos.getX(i) * (1 - t));
+                    pos.setZ(i, Math.pow(t, 2) * 0.08);
+                }
+                blade.rotateY((b / 3) * Math.PI * 2);
+                blade.translate((b - 1) * 0.04, 0, 0);
+                colorizeGeometry(blade, 0x1a3b12, 0x3b7826, 0, 0.28);
+                blade.computeVertexNormals();
+                blades.push(blade);
+            }
+            return mergeGeometries(blades);
+        }
+        const grassTuftGeo = buildGrassTuftGeo();
+
+        // Drifting Rose Petals in the wind
+        const PETAL_COUNT = 140;
+        const driftingPetalGeo = createSculptedPetal(0.07, 0.085, 0.02, 0.015);
+        const driftingPetalMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.45,
+            side: THREE.DoubleSide
+        });
+        const driftingPetals = new THREE.InstancedMesh(driftingPetalGeo, driftingPetalMat, PETAL_COUNT);
+        driftingPetals.frustumCulled = false;
+        scene.add(driftingPetals);
+
+        const petalData = [];
+        for (let i = 0; i < PETAL_COUNT; i++) {
+            petalData.push({
+                ox: (Math.random() - 0.5) * 44,
+                oy: 0.4 + Math.random() * 4.5,
+                oz: (Math.random() - 0.5) * 44,
+                phase: Math.random() * Math.PI * 2,
+                speed: 0.6 + Math.random() * 0.8
+            });
+        }
+
+        // --- 7. INFINITE CHUNK SYSTEM WITH INSTANCED ROSES ---
+        const groundMat = new THREE.MeshStandardMaterial({
+            color: 0x29521d,
+            roughness: 0.95,
+            flatShading: false
+        });
+
         const CHUNK_SIZE = 24;
         const RENDER_DISTANCE = 3;
         const activeChunks = new Map();
+        const dummy = new THREE.Object3D();
 
         function generateChunk(cx, cz) {
             const chunkGroup = new THREE.Group();
             const startX = cx * CHUNK_SIZE;
             const startZ = cz * CHUNK_SIZE;
 
-            const segments = 12;
+            // 1. Valley Terrain Mesh
+            const segments = 14;
             const planeGeo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, segments, segments);
             planeGeo.rotateX(-Math.PI / 2);
 
@@ -218,27 +567,69 @@
             groundMesh.position.set(startX + CHUNK_SIZE / 2, 0, startZ + CHUNK_SIZE / 2);
             chunkGroup.add(groundMesh);
 
-            const rosesPerChunk = 45;
-            for (let i = 0; i < rosesPerChunk; i++) {
+            // 2. Collect transforms for Bloomed Roses, Rosebuds & Grass Tufts
+            const bloomTransforms = [];
+            const budTransforms = [];
+            const grassTransforms = [];
+
+            const totalPlants = 68;
+            for (let i = 0; i < totalPlants; i++) {
                 const rx = startX + pseudoRandom(cx * 100 + i, cz) * CHUNK_SIZE;
                 const rz = startZ + pseudoRandom(cx, cz * 100 + i) * CHUNK_SIZE;
 
-                if (Math.abs(rx) > 45 && pseudoRandom(rx, rz) > 0.35) continue;
+                if (Math.abs(rx) > 46 && pseudoRandom(rx, rz) > 0.35) continue;
 
                 const ry = getTerrainHeight(rx, rz);
                 const seed = pseudoRandom(rx * 1.7, rz * 2.3);
-
-                const isBloomed = seed > 0.30;
-                const colorMat = roseMats[Math.floor(seed * roseMats.length)];
-                const scale = 0.8 + pseudoRandom(rz, rx) * 0.65;
+                const scale = 0.85 + pseudoRandom(rz, rx) * 0.55;
                 const rotY = seed * Math.PI * 2;
+                const tiltX = (pseudoRandom(rx, i) - 0.5) * 0.18;
+                const tiltZ = (pseudoRandom(rz, i) - 0.5) * 0.18;
 
-                const rose = createRoseMesh(isBloomed, colorMat, scale, rotY);
-                rose.position.set(rx, ry - 0.05, rz);
-                rose.rotation.x = (pseudoRandom(rx, i) - 0.5) * 0.25;
-                rose.rotation.z = (pseudoRandom(rz, i) - 0.5) * 0.25;
+                dummy.position.set(rx, ry - 0.03, rz);
+                dummy.rotation.set(tiltX, rotY, tiltZ);
+                dummy.scale.setScalar(scale);
+                dummy.updateMatrix();
 
-                chunkGroup.add(rose);
+                // 68% Full Bloom Roses, 32% Closed Rosebuds
+                if (seed > 0.32) {
+                    bloomTransforms.push(dummy.matrix.clone());
+                } else {
+                    budTransforms.push(dummy.matrix.clone());
+                }
+            }
+
+            // Scatter grass tufts around the valley floor
+            for (let g = 0; g < 90; g++) {
+                const gx = startX + pseudoRandom(cx * 53 + g, cz * 19) * CHUNK_SIZE;
+                const gz = startZ + pseudoRandom(cx * 17, cz * 61 + g) * CHUNK_SIZE;
+                if (Math.abs(gx) > 48) continue;
+
+                const gy = getTerrainHeight(gx, gz);
+                dummy.position.set(gx, gy - 0.02, gz);
+                dummy.rotation.set(0, pseudoRandom(gx, gz) * Math.PI * 2, 0);
+                dummy.scale.setScalar(0.8 + pseudoRandom(gz, gx) * 0.9);
+                dummy.updateMatrix();
+                grassTransforms.push(dummy.matrix.clone());
+            }
+
+            // Create InstancedMeshes (1 draw call per plant type per chunk!)
+            if (bloomTransforms.length > 0) {
+                const bloomInst = new THREE.InstancedMesh(fullBloomedRoseGeo, plantMaterial, bloomTransforms.length);
+                bloomTransforms.forEach((m, idx) => bloomInst.setMatrixAt(idx, m));
+                chunkGroup.add(bloomInst);
+            }
+
+            if (budTransforms.length > 0) {
+                const budInst = new THREE.InstancedMesh(fullRosebudGeo, plantMaterial, budTransforms.length);
+                budTransforms.forEach((m, idx) => budInst.setMatrixAt(idx, m));
+                chunkGroup.add(budInst);
+            }
+
+            if (grassTransforms.length > 0) {
+                const grassInst = new THREE.InstancedMesh(grassTuftGeo, plantMaterial, grassTransforms.length);
+                grassTransforms.forEach((m, idx) => grassInst.setMatrixAt(idx, m));
+                chunkGroup.add(grassInst);
             }
 
             scene.add(chunkGroup);
@@ -268,7 +659,7 @@
             }
         }
 
-        // --- 7. DUAL-THUMB TOUCH & DESKTOP CONTROLS ---
+        // --- 8. MOBILE DUAL-THUMB TOUCH & KEYBOARD CONTROLS ---
         const joyBase = document.getElementById('joy-base');
         const joyKnob = document.getElementById('joy-knob');
 
@@ -280,12 +671,11 @@
         let lastLook = { x: 0, y: 0 };
 
         let yaw = 0;
-        let pitch = -0.08;
+        let pitch = -0.12;
         const maxJoyRadius = 45;
 
         window.addEventListener('touchstart', (e) => {
             for (const touch of e.changedTouches) {
-                // Left half of screen = Move Joystick
                 if (touch.clientX < window.innerWidth * 0.5 && moveTouchId === null) {
                     moveTouchId = touch.identifier;
                     moveOrigin = { x: touch.clientX, y: touch.clientY };
@@ -295,9 +685,7 @@
                     joyBase.style.top = `${touch.clientY}px`;
                     joyBase.style.display = 'block';
                     joyKnob.style.transform = `translate(-50%, -50%)`;
-                }
-                // Right half of screen = Camera Look
-                else if (touch.clientX >= window.innerWidth * 0.5 && lookTouchId === null) {
+                } else if (touch.clientX >= window.innerWidth * 0.5 && lookTouchId === null) {
                     lookTouchId = touch.identifier;
                     lastLook = { x: touch.clientX, y: touch.clientY };
                 }
@@ -320,8 +708,7 @@
                     joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
                     moveVector.x = dx / maxJoyRadius;
                     moveVector.y = dy / maxJoyRadius;
-                }
-                else if (touch.identifier === lookTouchId) {
+                } else if (touch.identifier === lookTouchId) {
                     const dx = touch.clientX - lastLook.x;
                     const dy = touch.clientY - lastLook.y;
                     lastLook = { x: touch.clientX, y: touch.clientY };
@@ -339,8 +726,7 @@
                     moveTouchId = null;
                     moveVector = { x: 0, y: 0 };
                     joyBase.style.display = 'none';
-                }
-                else if (touch.identifier === lookTouchId) {
+                } else if (touch.identifier === lookTouchId) {
                     lookTouchId = null;
                 }
             }
@@ -348,7 +734,6 @@
         window.addEventListener('touchend', endTouch);
         window.addEventListener('touchcancel', endTouch);
 
-        // Keep keyboard support too if opened on desktop
         const keys = {};
         window.addEventListener('keydown', (e) => keys[e.code] = true);
         window.addEventListener('keyup', (e) => keys[e.code] = false);
@@ -359,7 +744,7 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
-        // --- 8. ANIMATION LOOP ---
+        // --- 9. ANIMATION LOOP ---
         const clock = new THREE.Clock();
 
         function animate() {
@@ -367,19 +752,42 @@
             const delta = Math.min(clock.getDelta(), 0.1);
             const time = clock.getElapsedTime();
 
+            // Update wind shader time
+            windUniforms.uTime.value = time;
+
+            // Animate drifting petals around the player
+            for (let i = 0; i < PETAL_COUNT; i++) {
+                const p = petalData[i];
+                const driftX = ((p.ox + time * p.speed * 2.2 + 22) % 44) - 22;
+                const driftZ = ((p.oz + Math.sin(time * 0.7 + p.phase) * 3.5 + 22) % 44) - 22;
+                const wx = camera.position.x + driftX;
+                const wz = camera.position.z + driftZ;
+                const wy = getTerrainHeight(wx, wz) + 0.35 + ((p.oy - time * 0.35 + 4.5) % 4.5);
+
+                dummy.position.set(wx, wy, wz);
+                dummy.rotation.set(
+                    time * 1.8 + p.phase,
+                    time * 1.3 + p.phase,
+                    Math.sin(time * 2.1 + p.phase) * 0.8
+                );
+                dummy.scale.setScalar(1);
+                dummy.updateMatrix();
+                driftingPetals.setMatrixAt(i, dummy.matrix);
+            }
+            driftingPetals.instanceMatrix.needsUpdate = true;
+
+            // Camera rotation & movement
             camera.rotation.order = 'YXZ';
             camera.rotation.y = yaw;
             camera.rotation.x = pitch;
 
-            const speed = 8.5;
+            const speed = 7.5;
             const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
             const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
 
-            // Touch Joystick Movement
             let forwardInput = -moveVector.y;
             let rightInput = moveVector.x;
 
-            // Optional Keyboard fallback
             if (keys['KeyW'] || keys['ArrowUp']) forwardInput += 1;
             if (keys['KeyS'] || keys['ArrowDown']) forwardInput -= 1;
             if (keys['KeyD'] || keys['ArrowRight']) rightInput += 1;
@@ -390,8 +798,8 @@
 
             const groundY = getTerrainHeight(camera.position.x, camera.position.z);
             const isMoving = Math.abs(forwardInput) > 0.05 || Math.abs(rightInput) > 0.05;
-            const bob = isMoving ? Math.sin(time * 9) * 0.07 : 0;
-            camera.position.y += ((groundY + 1.85 + bob) - camera.position.y) * 0.15;
+            const bob = isMoving ? Math.sin(time * 9) * 0.06 : 0;
+            camera.position.y += ((groundY + 1.65 + bob) - camera.position.y) * 0.15;
 
             updateChunks();
             renderer.render(scene, camera);
