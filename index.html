@@ -18,42 +18,41 @@
         body {
             margin: 0;
             overflow: hidden;
-            background-color: #87ceeb;
+            background-color: #7ec8f2;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
         #ui {
             position: absolute;
             top: 14px;
             left: 14px;
-            right: 14px;
             color: #ffffff;
-            background: rgba(15, 25, 35, 0.45);
+            background: rgba(15, 28, 42, 0.5);
             padding: 10px 14px;
             border-radius: 12px;
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
             pointer-events: none;
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            max-width: 310px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            max-width: 295px;
         }
         h1 {
             margin: 0 0 3px 0;
-            font-size: 1rem;
+            font-size: 0.98rem;
             font-weight: 600;
             color: #ffe3e8;
         }
         p {
             margin: 2px 0;
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             color: #f4f8ff;
         }
         #joy-base {
             position: absolute;
-            width: 108px;
-            height: 108px;
+            width: 106px;
+            height: 106px;
             border-radius: 50%;
-            background: rgba(255, 255, 255, 0.16);
-            border: 2px solid rgba(255, 255, 255, 0.42);
+            background: rgba(255, 255, 255, 0.18);
+            border: 2px solid rgba(255, 255, 255, 0.45);
             transform: translate(-50%, -50%);
             display: none;
             pointer-events: none;
@@ -62,10 +61,10 @@
             position: absolute;
             top: 50%;
             left: 50%;
-            width: 42px;
-            height: 42px;
+            width: 40px;
+            height: 40px;
             border-radius: 50%;
-            background: rgba(255, 210, 218, 0.85);
+            background: rgba(255, 210, 218, 0.88);
             transform: translate(-50%, -50%);
         }
     </style>
@@ -73,8 +72,8 @@
 <body>
     <div id="ui">
         <h1>Tehreem's Eternal Garden</h1>
-        <p><b>Left side:</b> Drag thumb to walk</p>
-        <p><b>Right side:</b> Drag thumb to look around</p>
+        <p><b>Left thumb:</b> Drag to walk</p>
+        <p><b>Right thumb:</b> Drag to look around</p>
     </div>
 
     <div id="joy-base">
@@ -86,113 +85,98 @@
     <script>
         // --- 1. SCENE, RENDERER & LIGHTING ---
         const scene = new THREE.Scene();
-        const fogColor = new THREE.Color(0xcce8fa);
-        scene.background = fogColor;
-        scene.fog = new THREE.FogExp2(0xcce8fa, 0.011);
+        scene.background = new THREE.Color(0x87cefa);
+        scene.fog = new THREE.FogExp2(0xc4e6fb, 0.0085);
 
-        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 260);
-        camera.position.set(0, 2.0, 0);
+        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 320);
+        camera.position.set(0, 1.8, 0);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.08;
         document.body.appendChild(renderer.domElement);
 
-        // Bright morning sunlight + sky-to-grass bounce light
-        const hemiLight = new THREE.HemisphereLight(0xbbe6ff, 0x264a1c, 0.95);
+        const hemiLight = new THREE.HemisphereLight(0xd4f0ff, 0x2c591e, 1.05);
         scene.add(hemiLight);
 
-        const sunDir = new THREE.Vector3(0, 22, -110);
-        const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.45);
-        sunLight.position.copy(sunDir);
+        const sunLight = new THREE.DirectionalLight(0xfff3db, 1.35);
+        sunLight.position.set(0, 32, -130);
         scene.add(sunLight);
 
-        const rimLight = new THREE.DirectionalLight(0xffccd6, 0.45);
-        rimLight.position.set(-40, 25, 60);
-        scene.add(rimLight);
+        const fillLight = new THREE.DirectionalLight(0xffd6e0, 0.45);
+        fillLight.position.set(-40, 20, 60);
+        scene.add(fillLight);
 
-        // --- 2. SKY BLUE DOME, RISING SUN & DRIFTING CLOUDS ---
-        const skyGeo = new THREE.SphereGeometry(220, 32, 20);
-        const skyMat = new THREE.ShaderMaterial({
-            side: THREE.BackSide,
-            depthWrite: false,
-            uniforms: {
-                uTopColor: { value: new THREE.Color(0x2e86de) },
-                uMidColor: { value: new THREE.Color(0x87cefa) },
-                uHorizonColor: { value: new THREE.Color(0xfff0db) },
-                uSunDir: { value: sunDir.clone().normalize() }
-            },
-            vertexShader: `
-                varying vec3 vWorldPos;
-                void main() {
-                    vec4 wp = modelMatrix * vec4(position, 1.0);
-                    vWorldPos = wp.xyz;
-                    gl_Position = projectionMatrix * viewMatrix * wp;
-                }
-            `,
-            fragmentShader: `
-                uniform vec3 uTopColor;
-                uniform vec3 uMidColor;
-                uniform vec3 uHorizonColor;
-                uniform vec3 uSunDir;
-                varying vec3 vWorldPos;
-                void main() {
-                    vec3 dir = normalize(vWorldPos);
-                    float h = clamp(dir.y, 0.0, 1.0);
-                    vec3 sky = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, h));
-                    sky = mix(sky, uTopColor, smoothstep(0.28, 0.9, h));
+        // --- 2. SKY BLUE DOME, RISING SUN & CLOUDS ---
+        function createSkyTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 512;
+            const ctx = c.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 512);
+            grad.addColorStop(0.0, '#1e78d6'); // Deep sky blue zenith
+            grad.addColorStop(0.38, '#63b8ff'); // Bright sky blue
+            grad.addColorStop(0.52, '#bce6ff'); // Soft horizon blue
+            grad.addColorStop(0.58, '#fff1d6'); // Warm sunrise glow at horizon
+            grad.addColorStop(1.0, '#fff1d6');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 512, 512);
+            return new THREE.CanvasTexture(c);
+        }
 
-                    // Rising sun glow and crisp solar disc
-                    float sunAmt = max(dot(dir, uSunDir), 0.0);
-                    sky += vec3(1.0, 0.82, 0.55) * pow(sunAmt, 10.0) * 0.45;
-                    sky += vec3(1.0, 0.96, 0.82) * smoothstep(0.9965, 0.9992, sunAmt) * 1.4;
-
-                    gl_FragColor = vec4(sky, 1.0);
-                }
-            `
-        });
-        const skyDome = new THREE.Mesh(skyGeo, skyMat);
+        const skyDome = new THREE.Mesh(
+            new THREE.SphereGeometry(260, 24, 16),
+            new THREE.MeshBasicMaterial({ map: createSkyTexture(), side: THREE.BackSide, fog: false, depthWrite: false })
+        );
         scene.add(skyDome);
 
-        // Soft drifting clouds
-        const cloudGroup = new THREE.Group();
-        const cloudMat = new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            roughness: 1.0,
-            metalness: 0.0,
-            transparent: true,
-            opacity: 0.88
-        });
-        const cloudPuffGeo = new THREE.DodecahedronGeometry(1, 2);
+        // Rising Sun & Warm Halo
+        const sunGroup = new THREE.Group();
+        const sunDisc = new THREE.Mesh(
+            new THREE.CircleGeometry(14, 32),
+            new THREE.MeshBasicMaterial({ color: 0xfff8dc, fog: false })
+        );
+        const sunHalo = new THREE.Mesh(
+            new THREE.CircleGeometry(34, 32),
+            new THREE.MeshBasicMaterial({ color: 0xffe299, transparent: true, opacity: 0.35, fog: false })
+        );
+        sunHalo.position.z = -0.2;
+        sunGroup.add(sunDisc);
+        sunGroup.add(sunHalo);
+        sunGroup.position.set(0, 24, -190);
+        scene.add(sunGroup);
+
+        // Drifting White Clouds
+        const cloudContainer = new THREE.Group();
+        const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, fog: false });
+        const puffGeo = new THREE.DodecahedronGeometry(1, 2);
         const clouds = [];
 
-        for (let i = 0; i < 18; i++) {
+        for (let i = 0; i < 16; i++) {
             const c = new THREE.Group();
-            const puffs = 3 + Math.floor(Math.random() * 4);
-            for (let p = 0; p < puffs; p++) {
-                const puff = new THREE.Mesh(cloudPuffGeo, cloudMat);
-                const s = 4 + Math.random() * 5;
-                puff.scale.set(s * 1.6, s * 0.65, s * 1.1);
-                puff.position.set((p - puffs * 0.5) * 6.5, (Math.random() - 0.5) * 2.2, (Math.random() - 0.5) * 4);
+            const count = 3 + (i % 4);
+            for (let p = 0; p < count; p++) {
+                const puff = new THREE.Mesh(puffGeo, cloudMat);
+                const s = 4.5 + (p % 3) * 2.5;
+                puff.scale.set(s * 1.7, s * 0.6, s * 1.1);
+                puff.position.set((p - count * 0.5) * 6.5, (p % 2) * 1.4, (p - 1) * 1.8);
                 c.add(puff);
             }
-            c.position.set(
-                (Math.random() - 0.5) * 260,
-                38 + Math.random() * 28,
-                (Math.random() - 0.5) * 260
-            );
-            cloudGroup.add(c);
-            clouds.push({ mesh: c, speed: 0.8 + Math.random() * 1.2, ox: c.position.x, oz: c.position.z });
+            const cx = ((i * 53) % 240) - 120;
+            const cy = 34 + (i % 5) * 5;
+            const cz = ((i * 97) % 240) - 120;
+            c.position.set(cx, cy, cz);
+            cloudContainer.add(c);
+            clouds.push({ mesh: c, ox: cx, speed: 0.9 + (i % 4) * 0.4 });
         }
-        scene.add(cloudGroup);
+        scene.add(cloudContainer);
 
-        // --- 3. VALLEY TERRAIN MATH & PROCEDURAL GRASS TEXTURE ---
+        // --- 3. VALLEY TERRAIN MATH & GRASS TEXTURE ---
         function getTerrainHeight(x, z) {
-            const valleyWalls = Math.pow(Math.abs(x) * 0.032, 2.1) * 8.5;
-            const rollingHills = Math.sin(x * 0.068) * Math.cos(z * 0.068) * 1.9
-                               + Math.sin(x * 0.17 + z * 0.13) * 0.45;
+            // Gentle U-shaped valley walls so sky & sun stay clearly visible
+            const valleyWalls = Math.pow(Math.abs(x) * 0.025, 2.0) * 5.2;
+            const rollingHills = Math.sin(x * 0.065) * Math.cos(z * 0.065) * 1.35
+                               + Math.sin(x * 0.16 + z * 0.12) * 0.35;
             return valleyWalls + rollingHills;
         }
 
@@ -207,27 +191,25 @@
             canvas.height = 512;
             const ctx = canvas.getContext('2d');
 
-            ctx.fillStyle = '#3b6e28';
+            ctx.fillStyle = '#3d7528';
             ctx.fillRect(0, 0, 512, 512);
 
-            // Soft mossy soil variation patches
-            for (let i = 0; i < 650; i++) {
+            for (let i = 0; i < 600; i++) {
                 const x = Math.random() * 512;
                 const y = Math.random() * 512;
-                const r = 6 + Math.random() * 24;
-                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(42, 82, 26, 0.25)' : 'rgba(92, 148, 52, 0.22)';
+                const r = 8 + Math.random() * 24;
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(42, 85, 24, 0.28)' : 'rgba(102, 165, 56, 0.25)';
                 ctx.beginPath();
                 ctx.arc(x, y, r, 0, Math.PI * 2);
                 ctx.fill();
             }
 
-            // Crisp micro grass blades drawn onto ground texture
-            for (let i = 0; i < 6000; i++) {
+            for (let i = 0; i < 6500; i++) {
                 const x = Math.random() * 512;
                 const y = Math.random() * 512;
                 const h = 4 + Math.random() * 7;
-                ctx.strokeStyle = Math.random() > 0.45 ? 'rgba(110, 175, 62, 0.42)' : 'rgba(28, 62, 18, 0.45)';
-                ctx.lineWidth = 1.2;
+                ctx.strokeStyle = Math.random() > 0.45 ? 'rgba(122, 192, 68, 0.48)' : 'rgba(26, 62, 16, 0.48)';
+                ctx.lineWidth = 1.3;
                 ctx.beginPath();
                 ctx.moveTo(x, y);
                 ctx.lineTo(x + (Math.random() - 0.5) * 4, y - h);
@@ -241,843 +223,21 @@
             return tex;
         }
 
-        const groundMat = new THREE.MeshStandardMaterial({
+        const groundMat = new THREE.MeshLambertMaterial({
             map: createGrassGroundTexture(),
-            vertexColors: true,
-            roughness: 0.94,
-            metalness: 0.02
+            vertexColors: true
         });
 
-        // --- 4. GARDEN STAKE SIGN ("Tehreem's Eternal Garden by Kuldeep") ---
+        // --- 4. GARDEN STAKE SIGN ("Tehreem's Eternal Garden by Kuldeep" in Cursive) ---
         function createSignTexture() {
             const canvas = document.createElement('canvas');
             canvas.width = 1024;
             canvas.height = 512;
             const ctx = canvas.getContext('2d');
 
-            // Aged dark walnut wood gradient
-            const woodGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-            woodGrad.addColorStop(0, '#442616');
-            woodGrad.addColorStop(0.5, '#2e180c');
-            woodGrad.addColorStop(1, '#1e0f07');
+            const woodGrad = ctx.createLinearGradient(0, 0, 0, 512);
+            woodGrad.addColorStop(0, '#4a2917');
+            woodGrad.addColorStop(0.5, '#331b0e');
+            woodGrad.addColorStop(1, '#211007');
             ctx.fillStyle = woodGrad;
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            // Wood grain
-            ctx.strokeStyle = 'rgba(255, 220, 180, 0.06)';
-            ctx.lineWidth = 2;
-            for (let y = 10; y < canvas.height; y += 14) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.bezierCurveTo(320, y + 6, 700, y - 6, canvas.width, y);
-                ctx.stroke();
-            }
-
-            // Gold border frame
-            ctx.strokeStyle = '#f0cf90';
-            ctx.lineWidth = 6;
-            ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
-            ctx.strokeStyle = 'rgba(240, 207, 144, 0.45)';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(38, 38, canvas.width - 76, canvas.height - 76);
-
-            ctx.fillStyle = '#f0cf90';
-            ctx.font = '32px serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('❧   ❦   ❧', canvas.width / 2, 92);
-
-            // Cursive Title & Author
-            ctx.save();
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
-            ctx.shadowBlur = 10;
-            ctx.shadowOffsetY = 4;
-
-            ctx.fillStyle = '#fff5e1';
-            ctx.font = 'italic 92px "Great Vibes", "Brush Script MT", "Apple Chancery", cursive';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText("Tehreem's Eternal Garden", canvas.width / 2, 234);
-
-            ctx.fillStyle = '#f7d4a3';
-            ctx.font = 'italic 68px "Great Vibes", "Brush Script MT", "Apple Chancery", cursive';
-            ctx.fillText("by Kuldeep", canvas.width / 2, 348);
-            ctx.restore();
-
-            ctx.fillStyle = '#f0cf90';
-            ctx.font = '26px serif';
-            ctx.fillText('— ✦ —', canvas.width / 2, 434);
-
-            const tex = new THREE.CanvasTexture(canvas);
-            tex.anisotropy = 4;
-            return tex;
-        }
-
-        const signTexture = createSignTexture();
-        if (document.fonts) {
-            document.fonts.ready.then(() => {
-                const refreshed = createSignTexture();
-                signTexture.image = refreshed.image;
-                signTexture.needsUpdate = true;
-            });
-        }
-
-        const signWoodMat = new THREE.MeshStandardMaterial({ color: 0x331c10, roughness: 0.85, metalness: 0.05 });
-        const signFaceMat = new THREE.MeshStandardMaterial({ map: signTexture, roughness: 0.52, metalness: 0.08 });
-        const plaqueMaterials = [signWoodMat, signWoodMat, signWoodMat, signWoodMat, signFaceMat, signFaceMat];
-
-        const stakePostGeo = new THREE.BoxGeometry(0.08, 1.35, 0.07);
-        const stakeTipGeo = new THREE.ConeGeometry(0.055, 0.16, 4);
-        stakeTipGeo.rotateY(Math.PI / 4);
-        stakeTipGeo.rotateX(Math.PI);
-        const plaqueBoardGeo = new THREE.BoxGeometry(1.22, 0.62, 0.045);
-
-        const activeSigns = [];
-        const MAX_SIGNS = 32;
-
-        function spawnGardenStakeSign(x, z, facingYaw) {
-            const signGroup = new THREE.Group();
-            const groundY = getTerrainHeight(x, z);
-
-            const post = new THREE.Mesh(stakePostGeo, signWoodMat);
-            post.position.y = 0.65;
-            signGroup.add(post);
-
-            const tip = new THREE.Mesh(stakeTipGeo, signWoodMat);
-            tip.position.y = 0.04;
-            signGroup.add(tip);
-
-            const board = new THREE.Mesh(plaqueBoardGeo, plaqueMaterials);
-            board.position.set(0, 1.12, 0.035);
-            board.rotation.x = -0.14;
-            signGroup.add(board);
-
-            signGroup.position.set(x, groundY - 0.04, z);
-            signGroup.rotation.y = facingYaw;
-            signGroup.rotation.z = (Math.random() - 0.5) * 0.05;
-
-            scene.add(signGroup);
-            activeSigns.push(signGroup);
-
-            if (activeSigns.length > MAX_SIGNS) {
-                scene.remove(activeSigns.shift());
-            }
-        }
-
-        // --- 5. GEOMETRY MERGER & COLOR HELPERS ---
-        function mergeGeometries(geos) {
-            let totalVerts = 0;
-            let totalIndices = 0;
-            for (const g of geos) {
-                totalVerts += g.attributes.position.count;
-                totalIndices += g.index ? g.index.count : g.attributes.position.count;
-            }
-            const positions = new Float32Array(totalVerts * 3);
-            const normals = new Float32Array(totalVerts * 3);
-            const colors = new Float32Array(totalVerts * 3);
-            const indices = new Uint32Array(totalIndices);
-
-            let vOffset = 0;
-            let iOffset = 0;
-
-            for (const g of geos) {
-                const pos = g.attributes.position;
-                const norm = g.attributes.normal;
-                const col = g.attributes.color;
-
-                for (let i = 0; i < pos.count; i++) {
-                    positions[(vOffset + i) * 3] = pos.getX(i);
-                    positions[(vOffset + i) * 3 + 1] = pos.getY(i);
-                    positions[(vOffset + i) * 3 + 2] = pos.getZ(i);
-
-                    normals[(vOffset + i) * 3] = norm ? norm.getX(i) : 0;
-                    normals[(vOffset + i) * 3 + 1] = norm ? norm.getY(i) : 1;
-                    normals[(vOffset + i) * 3 + 2] = norm ? norm.getZ(i) : 0;
-
-                    colors[(vOffset + i) * 3] = col ? col.getX(i) : 1;
-                    colors[(vOffset + i) * 3 + 1] = col ? col.getY(i) : 1;
-                    colors[(vOffset + i) * 3 + 2] = col ? col.getZ(i) : 1;
-                }
-
-                if (g.index) {
-                    for (let i = 0; i < g.index.count; i++) {
-                        indices[iOffset + i] = g.index.getX(i) + vOffset;
-                    }
-                    iOffset += g.index.count;
-                } else {
-                    for (let i = 0; i < pos.count; i++) {
-                        indices[iOffset + i] = i + vOffset;
-                    }
-                    iOffset += pos.count;
-                }
-                vOffset += pos.count;
-            }
-
-            const merged = new THREE.BufferGeometry();
-            merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-            merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-            merged.setIndex(new THREE.BufferAttribute(indices, 1));
-            return merged;
-        }
-
-        function colorizeGeometry(geo, bottomHex, topHex, minY, maxY) {
-            const pos = geo.attributes.position;
-            const colors = new Float32Array(pos.count * 3);
-            const c1 = new THREE.Color(bottomHex);
-            const c2 = new THREE.Color(topHex);
-            const tmp = new THREE.Color();
-            const span = Math.max(0.001, maxY - minY);
-
-            for (let i = 0; i < pos.count; i++) {
-                const t = Math.max(0, Math.min(1, (pos.getY(i) - minY) / span));
-                tmp.copy(c1).lerp(c2, t);
-                colors[i * 3] = tmp.r;
-                colors[i * 3 + 1] = tmp.g;
-                colors[i * 3 + 2] = tmp.b;
-            }
-            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-            return geo;
-        }
-
-        // --- 6. SCULPTED 3D RED ROSES, BUDS, STEMS & LEAVES ---
-        function createSculptedPetal(width, height, cupDepth, curlOut) {
-            const geo = new THREE.PlaneGeometry(width, height, 6, 7);
-            geo.translate(0, height * 0.5, 0);
-            const pos = geo.attributes.position;
-            const colors = new Float32Array(pos.count * 3);
-
-            const deepCore = new THREE.Color(0x4a000d);
-            const midCrimson = new THREE.Color(0xb80424);
-            const brightTip = new THREE.Color(0xeb1b3a);
-            const tmp = new THREE.Color();
-
-            for (let i = 0; i < pos.count; i++) {
-                let x = pos.getX(i);
-                let y = pos.getY(i);
-                const u = x / (width * 0.5);
-                const v = y / height;
-
-                const silhouette = Math.sin(Math.pow(v, 0.72) * Math.PI);
-                x *= (0.35 + 0.85 * silhouette);
-                y -= Math.pow(Math.abs(u), 2.4) * height * 0.14 * v;
-
-                const cup = (1.0 - u * u) * Math.sin(v * Math.PI) * cupDepth;
-                const lipCurl = Math.pow(Math.max(0, v - 0.55) / 0.45, 2.0) * curlOut;
-                pos.setXYZ(i, x, y, cup - lipCurl);
-
-                if (v < 0.45) {
-                    tmp.copy(deepCore).lerp(midCrimson, v / 0.45);
-                } else {
-                    tmp.copy(midCrimson).lerp(brightTip, (v - 0.45) / 0.55);
-                }
-                colors[i * 3] = tmp.r;
-                colors[i * 3 + 1] = tmp.g;
-                colors[i * 3 + 2] = tmp.b;
-            }
-            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-            geo.computeVertexNormals();
-            return geo;
-        }
-
-        function createLeafletGeo(length, width) {
-            const geo = new THREE.PlaneGeometry(width, length, 4, 6);
-            geo.translate(0, length * 0.5, 0);
-            const pos = geo.attributes.position;
-            const colors = new Float32Array(pos.count * 3);
-
-            const stemGreen = new THREE.Color(0x163812);
-            const leafGreen = new THREE.Color(0x2d6622);
-            const tipGreen = new THREE.Color(0x458c30);
-            const tmp = new THREE.Color();
-
-            for (let i = 0; i < pos.count; i++) {
-                let x = pos.getX(i);
-                let y = pos.getY(i);
-                const u = x / (width * 0.5);
-                const v = y / length;
-
-                const taper = Math.sin(Math.pow(v, 0.8) * Math.PI);
-                const serration = 1.0 + Math.sin(v * Math.PI * 6) * 0.08 * (1 - v);
-                x *= taper * serration;
-
-                const vFold = Math.abs(u) * 0.025;
-                const droop = -Math.pow(v, 2.0) * length * 0.22;
-                pos.setXYZ(i, x, y, vFold + droop);
-
-                tmp.copy(stemGreen).lerp(leafGreen, Math.min(1, v * 1.4));
-                if (v > 0.6) tmp.lerp(tipGreen, (v - 0.6) / 0.4);
-                colors[i * 3] = tmp.r;
-                colors[i * 3 + 1] = tmp.g;
-                colors[i * 3 + 2] = tmp.b;
-            }
-            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-            geo.computeVertexNormals();
-            return geo;
-        }
-
-        function buildStemAndLeavesGeometry() {
-            const parts = [];
-            const curve = new THREE.CatmullRomCurve3([
-                new THREE.Vector3(0, 0, 0),
-                new THREE.Vector3(0.015, 0.35, 0.01),
-                new THREE.Vector3(-0.01, 0.72, 0.025),
-                new THREE.Vector3(0.005, 1.05, 0.015)
-            ]);
-            const stemGeo = new THREE.TubeGeometry(curve, 10, 0.016, 6, false);
-            colorizeGeometry(stemGeo, 0x183612, 0x2b5e1e, 0, 1.05);
-            parts.push(stemGeo);
-
-            [0.22, 0.48, 0.76].forEach((t, idx) => {
-                const pt = curve.getPoint(t);
-                const thorn = new THREE.ConeGeometry(0.012, 0.045, 4);
-                thorn.rotateZ(-Math.PI * 0.42);
-                thorn.rotateY(idx * 2.1);
-                thorn.translate(pt.x, pt.y, pt.z);
-                colorizeGeometry(thorn, 0x3b2316, 0x5c2018, pt.y - 0.03, pt.y + 0.03);
-                parts.push(thorn);
-            });
-
-            const branches = [
-                { t: 0.32, rotY: 0.4, tilt: 0.85, scale: 1.05 },
-                { t: 0.56, rotY: 3.5, tilt: 0.78, scale: 0.95 },
-                { t: 0.78, rotY: 1.9, tilt: 0.70, scale: 0.80 }
-            ];
-            branches.forEach(cfg => {
-                const origin = curve.getPoint(cfg.t);
-                const mat = new THREE.Matrix4()
-                    .multiply(new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z))
-                    .multiply(new THREE.Matrix4().makeRotationY(cfg.rotY))
-                    .multiply(new THREE.Matrix4().makeRotationX(cfg.tilt));
-
-                const stalk = new THREE.CylinderGeometry(0.006, 0.009, 0.22 * cfg.scale, 4);
-                stalk.translate(0, 0.11 * cfg.scale, 0);
-                colorizeGeometry(stalk, 0x1d4216, 0x2d6622, 0, 0.22 * cfg.scale);
-                stalk.applyMatrix4(mat);
-                parts.push(stalk);
-
-                const mainLeaf = createLeafletGeo(0.24 * cfg.scale, 0.14 * cfg.scale);
-                mainLeaf.rotateX(0.25);
-                mainLeaf.translate(0, 0.20 * cfg.scale, 0);
-                mainLeaf.applyMatrix4(mat);
-                parts.push(mainLeaf);
-
-                [-1, 1].forEach(side => {
-                    const sideLeaf = createLeafletGeo(0.18 * cfg.scale, 0.11 * cfg.scale);
-                    sideLeaf.rotateZ(side * -1.05);
-                    sideLeaf.rotateX(0.35);
-                    sideLeaf.translate(side * 0.02 * cfg.scale, 0.12 * cfg.scale, 0);
-                    sideLeaf.applyMatrix4(mat);
-                    parts.push(sideLeaf);
-                });
-            });
-
-            return mergeGeometries(parts);
-        }
-
-        function buildBloomedRoseHead() {
-            const parts = [];
-            const headY = 1.05;
-
-            const receptacle = new THREE.SphereGeometry(0.042, 8, 6);
-            receptacle.scale(1, 0.85, 1);
-            receptacle.translate(0.005, headY, 0.015);
-            colorizeGeometry(receptacle, 0x1c4215, 0x2f6b22, headY - 0.04, headY + 0.04);
-            parts.push(receptacle);
-
-            for (let s = 0; s < 5; s++) {
-                const sepal = createLeafletGeo(0.13, 0.042);
-                sepal.rotateX(1.35);
-                sepal.rotateY((s / 5) * Math.PI * 2);
-                sepal.translate(0.005, headY + 0.01, 0.015);
-                parts.push(sepal);
-            }
-
-            const totalPetals = 16;
-            const goldenAngle = 2.39996;
-            for (let i = 0; i < totalPetals; i++) {
-                const progress = i / (totalPetals - 1);
-                const petal = createSculptedPetal(
-                    0.105 + progress * 0.17,
-                    0.145 + progress * 0.115,
-                    0.032 + progress * 0.026,
-                    0.01 + Math.pow(progress, 1.45) * 0.068
-                );
-                petal.rotateX(0.15 + Math.pow(progress, 0.85) * 0.94);
-                petal.translate(0, 0, 0.01 + progress * 0.056);
-                petal.rotateY(i * goldenAngle);
-                petal.translate(0.005, headY + 0.015 + (1 - progress) * 0.02, 0.015);
-                parts.push(petal);
-            }
-            return mergeGeometries(parts);
-        }
-
-        function buildRosebudHead() {
-            const parts = [];
-            const headY = 1.05;
-
-            const receptacle = new THREE.SphereGeometry(0.036, 8, 6);
-            receptacle.scale(1, 1.15, 1);
-            receptacle.translate(0.005, headY, 0.015);
-            colorizeGeometry(receptacle, 0x1b3d14, 0x2f6922, headY - 0.04, headY + 0.04);
-            parts.push(receptacle);
-
-            for (let i = 0; i < 6; i++) {
-                const progress = i / 5;
-                const petal = createSculptedPetal(0.105 + progress * 0.035, 0.175 + progress * 0.025, 0.044, 0.008);
-                petal.rotateX(-0.09 + progress * 0.15);
-                petal.translate(0, 0, 0.012 + progress * 0.013);
-                petal.rotateY(i * 2.35);
-                petal.translate(0.005, headY + 0.02, 0.015);
-                parts.push(petal);
-            }
-
-            for (let s = 0; s < 5; s++) {
-                const sepal = createLeafletGeo(0.175, 0.035);
-                sepal.rotateX(0.22);
-                sepal.rotateY((s / 5) * Math.PI * 2 + 0.3);
-                sepal.translate(0.005, headY + 0.01, 0.015);
-                parts.push(sepal);
-            }
-            return mergeGeometries(parts);
-        }
-
-        const sharedStemAndLeaves = buildStemAndLeavesGeometry();
-        const fullBloomedRoseGeo = mergeGeometries([sharedStemAndLeaves, buildBloomedRoseHead()]);
-        const fullRosebudGeo = mergeGeometries([sharedStemAndLeaves, buildRosebudHead()]);
-
-        // --- 7. SMALL GRASS & TINY COLORFUL GROUND WILDFLOWERS ---
-        function buildGrassTuftGeo() {
-            const blades = [];
-            for (let b = 0; b < 4; b++) {
-                const h = 0.22 + (b % 2) * 0.1;
-                const blade = new THREE.PlaneGeometry(0.032, h, 1, 3);
-                blade.translate(0, h * 0.5, 0);
-                const pos = blade.attributes.position;
-                for (let i = 0; i < pos.count; i++) {
-                    const t = pos.getY(i) / h;
-                    pos.setX(i, pos.getX(i) * (1 - t));
-                    pos.setZ(i, Math.pow(t, 2) * 0.075);
-                }
-                blade.rotateY((b / 4) * Math.PI * 2);
-                blade.translate((b - 1.5) * 0.032, 0, 0);
-                colorizeGeometry(blade, 0x1a3d12, 0x4b8f2d, 0, h);
-                blade.computeVertexNormals();
-                blades.push(blade);
-            }
-            return mergeGeometries(blades);
-        }
-        const grassTuftGeo = buildGrassTuftGeo();
-
-        // Small colorful wildflower blossom head (tinted per-instance via setColorAt)
-        function buildSmallWildflowerGeo() {
-            const parts = [];
-            for (let p = 0; p < 5; p++) {
-                const petal = new THREE.PlaneGeometry(0.045, 0.055, 1, 1);
-                petal.translate(0, 0.03, 0);
-                petal.rotateX(-Math.PI * 0.42);
-                petal.rotateY((p / 5) * Math.PI * 2);
-                petal.translate(0, 0.16, 0);
-                colorizeGeometry(petal, 0xffffff, 0xffffff, 0, 0.2);
-                petal.computeVertexNormals();
-                parts.push(petal);
-            }
-            return mergeGeometries(parts);
-        }
-        const smallWildflowerGeo = buildSmallWildflowerGeo();
-        const wildflowerPalette = [
-            0xfff2a6, // pale buttercup yellow
-            0xffffff, // tiny daisy white
-            0xb8a1ff, // soft lavender
-            0xffd166, // warm marigold
-            0x8ee4ff, // forget-me-not blue
-            0xffb7d5  // blush pink
-        ].map(hex => new THREE.Color(hex));
-
-        // --- 8. WIND SHADER MATERIALS ---
-        const windUniforms = { uTime: { value: 0 } };
-
-        function applyWindShader(material, bendStrength) {
-            material.onBeforeCompile = (shader) => {
-                shader.uniforms.uTime = windUniforms.uTime;
-                shader.vertexShader = `
-                    uniform float uTime;
-                    ${shader.vertexShader}
-                `.replace(
-                    `#include <begin_vertex>`,
-                    `#include <begin_vertex>
-                    vec4 worldOrigin = vec4(0.0, 0.0, 0.0, 1.0);
-                    #ifdef USE_INSTANCING
-                        worldOrigin = instanceMatrix * worldOrigin;
-                    #endif
-                    float wave1 = sin(uTime * 1.95 + worldOrigin.x * 0.22 + worldOrigin.z * 0.16);
-                    float wave2 = cos(uTime * 3.15 + worldOrigin.x * 0.45 - worldOrigin.z * 0.35) * 0.35;
-                    float gust = (wave1 + wave2 + 0.35);
-                    float bendFactor = pow(max(0.0, position.y), 1.65) * ${bendStrength.toFixed(3)};
-                    transformed.x += gust * bendFactor;
-                    transformed.z += gust * bendFactor * 0.55;
-                    `
-                );
-            };
-        }
-
-        const plantMaterial = new THREE.MeshStandardMaterial({
-            vertexColors: true,
-            roughness: 0.55,
-            metalness: 0.04,
-            side: THREE.DoubleSide
-        });
-        applyWindShader(plantMaterial, 0.115);
-
-        const wildflowerMaterial = new THREE.MeshStandardMaterial({
-            vertexColors: false,
-            roughness: 0.65,
-            metalness: 0.02,
-            side: THREE.DoubleSide
-        });
-        applyWindShader(wildflowerMaterial, 0.18);
-
-        // --- 9. DRIFTING RED ROSE PETALS IN THE WIND ---
-        const PETAL_COUNT = 160;
-        const driftingPetalGeo = createSculptedPetal(0.072, 0.088, 0.02, 0.015);
-        const driftingPetalMat = new THREE.MeshStandardMaterial({
-            vertexColors: true,
-            roughness: 0.45,
-            side: THREE.DoubleSide
-        });
-        const driftingPetals = new THREE.InstancedMesh(driftingPetalGeo, driftingPetalMat, PETAL_COUNT);
-        driftingPetals.frustumCulled = false;
-        scene.add(driftingPetals);
-
-        const petalData = [];
-        for (let i = 0; i < PETAL_COUNT; i++) {
-            petalData.push({
-                ox: (Math.random() - 0.5) * 46,
-                oy: 0.35 + Math.random() * 4.8,
-                oz: (Math.random() - 0.5) * 46,
-                phase: Math.random() * Math.PI * 2,
-                speed: 0.7 + Math.random() * 0.9
-            });
-        }
-
-        // --- 10. INFINITE CHUNK ENGINE ---
-        const CHUNK_SIZE = 24;
-        const RENDER_DISTANCE = 3;
-        const activeChunks = new Map();
-        const dummy = new THREE.Object3D();
-
-        const valleyLowColor = new THREE.Color(0x2a5c1d);
-        const valleyMidColor = new THREE.Color(0x4f8c2f);
-        const valleyHighColor = new THREE.Color(0x7aa34d);
-        const tmpColor = new THREE.Color();
-
-        function generateChunk(cx, cz) {
-            const chunkGroup = new THREE.Group();
-            const startX = cx * CHUNK_SIZE;
-            const startZ = cz * CHUNK_SIZE;
-
-            // Valley terrain with elevation-based gradient vertex colors
-            const segments = 14;
-            const planeGeo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, segments, segments);
-            planeGeo.rotateX(-Math.PI / 2);
-
-            const posAttr = planeGeo.attributes.position;
-            const vColors = new Float32Array(posAttr.count * 3);
-            for (let i = 0; i < posAttr.count; i++) {
-                const vx = posAttr.getX(i) + startX + CHUNK_SIZE / 2;
-                const vz = posAttr.getZ(i) + startZ + CHUNK_SIZE / 2;
-                const vy = getTerrainHeight(vx, vz);
-                posAttr.setY(i, vy);
-
-                const t = Math.max(0, Math.min(1, (vy + 1.5) / 14.0));
-                if (t < 0.45) {
-                    tmpColor.copy(valleyLowColor).lerp(valleyMidColor, t / 0.45);
-                } else {
-                    tmpColor.copy(valleyMidColor).lerp(valleyHighColor, (t - 0.45) / 0.55);
-                }
-                vColors[i * 3] = tmpColor.r;
-                vColors[i * 3 + 1] = tmpColor.g;
-                vColors[i * 3 + 2] = tmpColor.b;
-            }
-            planeGeo.setAttribute('color', new THREE.BufferAttribute(vColors, 3));
-            planeGeo.computeVertexNormals();
-
-            const groundMesh = new THREE.Mesh(planeGeo, groundMat);
-            groundMesh.position.set(startX + CHUNK_SIZE / 2, 0, startZ + CHUNK_SIZE / 2);
-            chunkGroup.add(groundMesh);
-
-            const bloomTransforms = [];
-            const budTransforms = [];
-            const grassTransforms = [];
-            const flowerTransforms = [];
-            const flowerColors = [];
-
-            // Main Red Roses & Closed Red Rosebuds
-            for (let i = 0; i < 66; i++) {
-                const rx = startX + pseudoRandom(cx * 100 + i, cz) * CHUNK_SIZE;
-                const rz = startZ + pseudoRandom(cx, cz * 100 + i) * CHUNK_SIZE;
-                if (Math.abs(rx) > 46 && pseudoRandom(rx, rz) > 0.35) continue;
-
-                const ry = getTerrainHeight(rx, rz);
-                const seed = pseudoRandom(rx * 1.7, rz * 2.3);
-                dummy.position.set(rx, ry - 0.03, rz);
-                dummy.rotation.set(
-                    (pseudoRandom(rx, i) - 0.5) * 0.18,
-                    seed * Math.PI * 2,
-                    (pseudoRandom(rz, i) - 0.5) * 0.18
-                );
-                dummy.scale.setScalar(0.85 + pseudoRandom(rz, rx) * 0.55);
-                dummy.updateMatrix();
-
-                if (seed > 0.34) {
-                    bloomTransforms.push(dummy.matrix.clone());
-                } else {
-                    budTransforms.push(dummy.matrix.clone());
-                }
-            }
-
-            // Small Grass Tufts
-            for (let g = 0; g < 110; g++) {
-                const gx = startX + pseudoRandom(cx * 53 + g, cz * 19) * CHUNK_SIZE;
-                const gz = startZ + pseudoRandom(cx * 17, cz * 61 + g) * CHUNK_SIZE;
-                if (Math.abs(gx) > 48) continue;
-
-                dummy.position.set(gx, getTerrainHeight(gx, gz) - 0.02, gz);
-                dummy.rotation.set(0, pseudoRandom(gx, gz) * Math.PI * 2, 0);
-                dummy.scale.setScalar(0.75 + pseudoRandom(gz, gx) * 0.95);
-                dummy.updateMatrix();
-                grassTransforms.push(dummy.matrix.clone());
-            }
-
-            // Small Colorful Ground Wildflowers
-            for (let f = 0; f < 55; f++) {
-                const fx = startX + pseudoRandom(cx * 31 + f, cz * 71) * CHUNK_SIZE;
-                const fz = startZ + pseudoRandom(cx * 89, cz * 29 + f) * CHUNK_SIZE;
-                if (Math.abs(fx) > 44) continue;
-
-                const fSeed = pseudoRandom(fx * 2.1, fz * 1.9);
-                dummy.position.set(fx, getTerrainHeight(fx, fz) - 0.02, fz);
-                dummy.rotation.set(0, fSeed * Math.PI * 2, 0);
-                dummy.scale.setScalar(0.7 + fSeed * 0.8);
-                dummy.updateMatrix();
-                flowerTransforms.push(dummy.matrix.clone());
-                flowerColors.push(wildflowerPalette[Math.floor(fSeed * wildflowerPalette.length)]);
-            }
-
-            if (bloomTransforms.length > 0) {
-                const inst = new THREE.InstancedMesh(fullBloomedRoseGeo, plantMaterial, bloomTransforms.length);
-                bloomTransforms.forEach((m, i) => inst.setMatrixAt(i, m));
-                chunkGroup.add(inst);
-            }
-            if (budTransforms.length > 0) {
-                const inst = new THREE.InstancedMesh(fullRosebudGeo, plantMaterial, budTransforms.length);
-                budTransforms.forEach((m, i) => inst.setMatrixAt(i, m));
-                chunkGroup.add(inst);
-            }
-            if (grassTransforms.length > 0) {
-                const inst = new THREE.InstancedMesh(grassTuftGeo, plantMaterial, grassTransforms.length);
-                grassTransforms.forEach((m, i) => inst.setMatrixAt(i, m));
-                chunkGroup.add(inst);
-            }
-            if (flowerTransforms.length > 0) {
-                const inst = new THREE.InstancedMesh(smallWildflowerGeo, wildflowerMaterial, flowerTransforms.length);
-                flowerTransforms.forEach((m, i) => {
-                    inst.setMatrixAt(i, m);
-                    inst.setColorAt(i, flowerColors[i]);
-                });
-                inst.instanceColor.needsUpdate = true;
-                chunkGroup.add(inst);
-            }
-
-            scene.add(chunkGroup);
-            return chunkGroup;
-        }
-
-        function updateChunks() {
-            const pcx = Math.floor(camera.position.x / CHUNK_SIZE);
-            const pcz = Math.floor(camera.position.z / CHUNK_SIZE);
-            const needed = new Set();
-
-            for (let x = pcx - RENDER_DISTANCE; x <= pcx + RENDER_DISTANCE; x++) {
-                for (let z = pcz - RENDER_DISTANCE; z <= pcz + RENDER_DISTANCE; z++) {
-                    const key = `${x},${z}`;
-                    needed.add(key);
-                    if (!activeChunks.has(key)) {
-                        activeChunks.set(key, generateChunk(x, z));
-                    }
-                }
-            }
-            for (const [key, chunk] of activeChunks.entries()) {
-                if (!needed.has(key)) {
-                    scene.remove(chunk);
-                    activeChunks.delete(key);
-                }
-            }
-        }
-
-        // --- 11. TOUCH & KEYBOARD CONTROLS ---
-        const joyBase = document.getElementById('joy-base');
-        const joyKnob = document.getElementById('joy-knob');
-
-        let moveTouchId = null;
-        let moveOrigin = { x: 0, y: 0 };
-        let moveVector = { x: 0, y: 0 };
-        let lookTouchId = null;
-        let lastLook = { x: 0, y: 0 };
-
-        let yaw = 0;
-        let pitch = -0.06;
-        const maxJoyRadius = 44;
-
-        window.addEventListener('touchstart', (e) => {
-            for (const touch of e.changedTouches) {
-                if (touch.clientX < window.innerWidth * 0.5 && moveTouchId === null) {
-                    moveTouchId = touch.identifier;
-                    moveOrigin = { x: touch.clientX, y: touch.clientY };
-                    moveVector = { x: 0, y: 0 };
-                    joyBase.style.left = `${touch.clientX}px`;
-                    joyBase.style.top = `${touch.clientY}px`;
-                    joyBase.style.display = 'block';
-                    joyKnob.style.transform = `translate(-50%, -50%)`;
-                } else if (touch.clientX >= window.innerWidth * 0.5 && lookTouchId === null) {
-                    lookTouchId = touch.identifier;
-                    lastLook = { x: touch.clientX, y: touch.clientY };
-                }
-            }
-        }, { passive: false });
-
-        window.addEventListener('touchmove', (e) => {
-            e.preventDefault();
-            for (const touch of e.changedTouches) {
-                if (touch.identifier === moveTouchId) {
-                    let dx = touch.clientX - moveOrigin.x;
-                    let dy = touch.clientY - moveOrigin.y;
-                    const dist = Math.hypot(dx, dy);
-                    if (dist > maxJoyRadius) {
-                        dx = (dx / dist) * maxJoyRadius;
-                        dy = (dy / dist) * maxJoyRadius;
-                    }
-                    joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-                    moveVector.x = dx / maxJoyRadius;
-                    moveVector.y = dy / maxJoyRadius;
-                } else if (touch.identifier === lookTouchId) {
-                    const dx = touch.clientX - lastLook.x;
-                    const dy = touch.clientY - lastLook.y;
-                    lastLook = { x: touch.clientX, y: touch.clientY };
-                    yaw -= dx * 0.0055;
-                    pitch -= dy * 0.0055;
-                    pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
-                }
-            }
-        }, { passive: false });
-
-        function endTouch(e) {
-            for (const touch of e.changedTouches) {
-                if (touch.identifier === moveTouchId) {
-                    moveTouchId = null;
-                    moveVector = { x: 0, y: 0 };
-                    joyBase.style.display = 'none';
-                } else if (touch.identifier === lookTouchId) {
-                    lookTouchId = null;
-                }
-            }
-        }
-        window.addEventListener('touchend', endTouch);
-        window.addEventListener('touchcancel', endTouch);
-
-        const keys = {};
-        window.addEventListener('keydown', (e) => keys[e.code] = true);
-        window.addEventListener('keyup', (e) => keys[e.code] = false);
-
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-
-        // --- 12. ANIMATION LOOP ---
-        const clock = new THREE.Clock();
-        const SIGN_INTERVAL_DIST = 0.85 * 10; // 10 steps (~8.5 meters)
-        let distanceSinceLastSign = 0;
-        let signSideToggle = 1;
-        let lastPos = new THREE.Vector3(0, 0, 0);
-
-        // Welcome sign visible straight ahead on spawn
-        spawnGardenStakeSign(1.15, -3.2, -0.22);
-
-        function animate() {
-            requestAnimationFrame(animate);
-            const delta = Math.min(clock.getDelta(), 0.1);
-            const time = clock.getElapsedTime();
-
-            windUniforms.uTime.value = time;
-
-            // Keep sky dome & clouds centered around player for infinite horizon
-            skyDome.position.copy(camera.position);
-            cloudGroup.position.set(camera.position.x, 0, camera.position.z);
-            for (const c of clouds) {
-                c.mesh.position.x = ((c.ox + time * c.speed + 130) % 260) - 130;
-            }
-
-            // Drifting red rose petals
-            for (let i = 0; i < PETAL_COUNT; i++) {
-                const p = petalData[i];
-                const dx = ((p.ox + time * p.speed * 2.3 + 23) % 46) - 23;
-                const dz = ((p.oz + Math.sin(time * 0.7 + p.phase) * 3.5 + 23) % 46) - 23;
-                const wx = camera.position.x + dx;
-                const wz = camera.position.z + dz;
-                const wy = getTerrainHeight(wx, wz) + 0.3 + ((p.oy - time * 0.35 + 4.8) % 4.8);
-
-                dummy.position.set(wx, wy, wz);
-                dummy.rotation.set(time * 1.9 + p.phase, time * 1.4 + p.phase, Math.sin(time * 2.2 + p.phase) * 0.8);
-                dummy.scale.setScalar(1);
-                dummy.updateMatrix();
-                driftingPetals.setMatrixAt(i, dummy.matrix);
-            }
-            driftingPetals.instanceMatrix.needsUpdate = true;
-
-            // Player movement & camera
-            camera.rotation.order = 'YXZ';
-            camera.rotation.y = yaw;
-            camera.rotation.x = pitch;
-
-            const speed = 7.5;
-            const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-            const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-
-            let fwd = -moveVector.y;
-            let rgt = moveVector.x;
-            if (keys['KeyW'] || keys['ArrowUp']) fwd += 1;
-            if (keys['KeyS'] || keys['ArrowDown']) fwd -= 1;
-            if (keys['KeyD'] || keys['ArrowRight']) rgt += 1;
-            if (keys['KeyA'] || keys['ArrowLeft']) rgt -= 1;
-
-            camera.position.addScaledVector(forward, fwd * speed * delta);
-            camera.position.addScaledVector(right, rgt * speed * delta);
-
-            // Spawn garden stake sign every 10 steps
-            const movedDist = Math.hypot(camera.position.x - lastPos.x, camera.position.z - lastPos.z);
-            distanceSinceLastSign += movedDist;
-            lastPos.copy(camera.position);
-
-            if (distanceSinceLastSign >= SIGN_INTERVAL_DIST) {
-                distanceSinceLastSign = 0;
-                const signX = camera.position.x + forward.x * 2.6 + right.x * (1.15 * signSideToggle);
-                const signZ = camera.position.z + forward.z * 2.6 + right.z * (1.15 * signSideToggle);
-                const faceYaw = Math.atan2(camera.position.x - signX, camera.position.z - signZ);
-                spawnGardenStakeSign(signX, signZ, faceYaw);
-                signSideToggle *= -1;
-            }
-
-            const groundY = getTerrainHeight(camera.position.x, camera.position.z);
-            const bob = (Math.abs(fwd) > 0.05 || Math.abs(rgt) > 0.05) ? Math.sin(time * 9) * 0.06 : 0;
-            camera.position.y += ((groundY + 1.65 + bob) - camera.position.y) * 0.15;
-
-            updateChunks();
-            renderer.render(scene, camera);
-        }
-
-        updateChunks();
-        animate();
-    </script>
-</body>
-</html>
+            ctx.fillRect(0, 
