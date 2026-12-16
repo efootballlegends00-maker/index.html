@@ -93,19 +93,22 @@
 
         const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.85));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.06;
         document.body.appendChild(renderer.domElement);
 
-        const hemiLight = new THREE.HemisphereLight(0xd4f0ff, 0x2c591e, 1.05);
+        // Multi-layered natural lighting for velvet petal depth & subsurface warmth
+        const hemiLight = new THREE.HemisphereLight(0xd8f2ff, 0x28541b, 1.0);
         scene.add(hemiLight);
 
-        const sunLight = new THREE.DirectionalLight(0xfff3db, 1.35);
-        sunLight.position.set(0, 32, -130);
+        const sunLight = new THREE.DirectionalLight(0xfff4de, 1.45);
+        sunLight.position.set(18, 36, -120);
         scene.add(sunLight);
 
-        const fillLight = new THREE.DirectionalLight(0xffd6e0, 0.45);
-        fillLight.position.set(-40, 20, 60);
-        scene.add(fillLight);
+        const rimLight = new THREE.DirectionalLight(0xffccd6, 0.55);
+        rimLight.position.set(-35, 22, 55);
+        scene.add(rimLight);
 
         // --- 2. SKY BLUE DOME, RISING SUN & CLOUDS ---
         function createSkyTexture() {
@@ -114,10 +117,10 @@
             c.height = 512;
             const ctx = c.getContext('2d');
             const grad = ctx.createLinearGradient(0, 0, 0, 512);
-            grad.addColorStop(0.0, '#1e78d6'); // Deep sky blue zenith
-            grad.addColorStop(0.38, '#63b8ff'); // Bright sky blue
-            grad.addColorStop(0.52, '#bce6ff'); // Soft horizon blue
-            grad.addColorStop(0.58, '#fff1d6'); // Warm sunrise glow at horizon
+            grad.addColorStop(0.0, '#1e78d6');
+            grad.addColorStop(0.38, '#63b8ff');
+            grad.addColorStop(0.52, '#bce6ff');
+            grad.addColorStop(0.58, '#fff1d6');
             grad.addColorStop(1.0, '#fff1d6');
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, 512, 512);
@@ -130,7 +133,6 @@
         );
         scene.add(skyDome);
 
-        // Rising Sun & Warm Halo
         const sunGroup = new THREE.Group();
         const sunDisc = new THREE.Mesh(
             new THREE.CircleGeometry(14, 32),
@@ -146,7 +148,6 @@
         sunGroup.position.set(0, 24, -190);
         scene.add(sunGroup);
 
-        // Drifting White Clouds
         const cloudContainer = new THREE.Group();
         const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, fog: false });
         const puffGeo = new THREE.DodecahedronGeometry(1, 2);
@@ -173,7 +174,6 @@
 
         // --- 3. VALLEY TERRAIN MATH & GRASS TEXTURE ---
         function getTerrainHeight(x, z) {
-            // Gentle U-shaped valley walls so sky & sun stay clearly visible
             const valleyWalls = Math.pow(Math.abs(x) * 0.025, 2.0) * 5.2;
             const rollingHills = Math.sin(x * 0.065) * Math.cos(z * 0.065) * 1.35
                                + Math.sin(x * 0.16 + z * 0.12) * 0.35;
@@ -191,24 +191,24 @@
             canvas.height = 512;
             const ctx = canvas.getContext('2d');
 
-            ctx.fillStyle = '#3d7528';
+            ctx.fillStyle = '#3b7327';
             ctx.fillRect(0, 0, 512, 512);
 
-            for (let i = 0; i < 600; i++) {
+            for (let i = 0; i < 650; i++) {
                 const x = Math.random() * 512;
                 const y = Math.random() * 512;
                 const r = 8 + Math.random() * 24;
-                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(42, 85, 24, 0.28)' : 'rgba(102, 165, 56, 0.25)';
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(40, 82, 23, 0.28)' : 'rgba(104, 168, 56, 0.25)';
                 ctx.beginPath();
                 ctx.arc(x, y, r, 0, Math.PI * 2);
                 ctx.fill();
             }
 
-            for (let i = 0; i < 6500; i++) {
+            for (let i = 0; i < 7000; i++) {
                 const x = Math.random() * 512;
                 const y = Math.random() * 512;
                 const h = 4 + Math.random() * 7;
-                ctx.strokeStyle = Math.random() > 0.45 ? 'rgba(122, 192, 68, 0.48)' : 'rgba(26, 62, 16, 0.48)';
+                ctx.strokeStyle = Math.random() > 0.45 ? 'rgba(124, 196, 68, 0.5)' : 'rgba(26, 62, 16, 0.5)';
                 ctx.lineWidth = 1.3;
                 ctx.beginPath();
                 ctx.moveTo(x, y);
@@ -283,8 +283,7 @@
             ctx.font = '26px serif';
             ctx.fillText('— ✦ —', 512, 434);
 
-            const tex = new THREE.CanvasTexture(canvas);
-            return tex;
+            return new THREE.CanvasTexture(canvas);
         }
 
         const signTexture = createSignTexture();
@@ -334,7 +333,7 @@
             }
         }
 
-        // --- 5. GEOMETRY BUILDERS (RED ROSES, BUDS, STEMS, LEAVES, GRASS, WILDFLOWERS) ---
+        // --- 5. GEOMETRY MERGER & COLOR HELPERS ---
         function mergeGeometries(geos) {
             let totalVerts = 0;
             let totalIndices = 0;
@@ -399,33 +398,53 @@
             return geo;
         }
 
-        function createSculptedPetal(width, height, cupDepth, curlOut) {
-            const geo = new THREE.PlaneGeometry(width, height, 6, 7);
+        // --- 6. HYPER-REALISTIC SCULPTED 28-PETAL RED ROSES & ROSEBUDS ---
+        function createRealisticRosePetal(width, height, cupDepth, curlOut, ruffleAmt) {
+            // High-resolution 10x10 subdivision per petal for velvety organic curves
+            const geo = new THREE.PlaneGeometry(width, height, 10, 10);
             geo.translate(0, height * 0.5, 0);
             const pos = geo.attributes.position;
             const colors = new Float32Array(pos.count * 3);
 
-            const deepCore = new THREE.Color(0x52000e);
-            const midCrimson = new THREE.Color(0xc20426);
-            const brightTip = new THREE.Color(0xf01e3c);
+            const deepVelvet = new THREE.Color(0x2b0006); // Deep inner shadow at petal base
+            const darkRuby = new THREE.Color(0x8f0017);   // Rich dark crimson heart
+            const vividRed = new THREE.Color(0xd60a2c);   // Main velvet rose red
+            const sunlitRim = new THREE.Color(0xff2a4b);  // Translucent sunlit petal edge
             const tmp = new THREE.Color();
 
             for (let i = 0; i < pos.count; i++) {
                 let x = pos.getX(i);
                 let y = pos.getY(i);
-                const u = x / (width * 0.5);
-                const v = y / height;
+                const u = x / (width * 0.5); // -1 to 1 across width
+                const v = y / height;        // 0 to 1 from base to tip
 
-                const silhouette = Math.sin(Math.pow(v, 0.72) * Math.PI);
-                x *= (0.35 + 0.85 * silhouette);
-                y -= Math.pow(Math.abs(u), 2.4) * height * 0.14 * v;
+                // Classic rounded heart-shaped hybrid-tea rose petal silhouette
+                const wideUpper = Math.sin(Math.pow(v, 0.65) * Math.PI);
+                x *= (0.28 + 0.92 * wideUpper);
 
-                const cup = (1.0 - u * u) * Math.sin(v * Math.PI) * cupDepth;
-                const lipCurl = Math.pow(Math.max(0, v - 0.55) / 0.45, 2.0) * curlOut;
-                pos.setXYZ(i, x, y, cup - lipCurl);
+                // Subtle central notch & rounded upper shoulders
+                const shoulder = Math.sin(Math.abs(u) * Math.PI) * 0.08 * v * height;
+                const centerDip = (1.0 - Math.min(1.0, Math.abs(u) * 3.2)) * 0.035 * Math.pow(v, 2.0) * height;
+                y += shoulder - centerDip;
 
-                if (v < 0.45) tmp.copy(deepCore).lerp(midCrimson, v / 0.45);
-                else tmp.copy(midCrimson).lerp(brightTip, (v - 0.45) / 0.55);
+                // Deep bowl cupping + dramatic backward lip roll (reflexed outer edge) + fine organic ruffle
+                const bowlCup = (1.0 - Math.pow(u, 2.0)) * Math.sin(v * Math.PI) * cupDepth;
+                const edgeReflex = Math.pow(Math.max(0, v - 0.52) / 0.48, 2.2) * curlOut * (0.65 + 0.35 * u * u);
+                const ruffle = Math.sin(u * Math.PI * 2.5) * Math.pow(v, 2.0) * ruffleAmt;
+                const z = bowlCup - edgeReflex + ruffle;
+
+                pos.setXYZ(i, x, y, z);
+
+                // Multi-stop velvet shading with subtle vertical petal vein striations
+                const vein = Math.sin(u * 18.0) * 0.035 * v;
+                if (v < 0.28) {
+                    tmp.copy(deepVelvet).lerp(darkRuby, v / 0.28);
+                } else if (v < 0.75) {
+                    tmp.copy(darkRuby).lerp(vividRed, (v - 0.28) / 0.47);
+                } else {
+                    tmp.copy(vividRed).lerp(sunlitRim, (v - 0.75) / 0.25);
+                }
+                tmp.offsetHSL(0, 0, vein);
 
                 colors[i * 3] = tmp.r;
                 colors[i * 3 + 1] = tmp.g;
@@ -437,14 +456,14 @@
         }
 
         function createLeafletGeo(length, width) {
-            const geo = new THREE.PlaneGeometry(width, length, 4, 6);
+            const geo = new THREE.PlaneGeometry(width, length, 5, 7);
             geo.translate(0, length * 0.5, 0);
             const pos = geo.attributes.position;
             const colors = new Float32Array(pos.count * 3);
 
-            const stemGreen = new THREE.Color(0x173b13);
-            const leafGreen = new THREE.Color(0x2e6b22);
-            const tipGreen = new THREE.Color(0x499432);
+            const stemGreen = new THREE.Color(0x143310);
+            const leafGreen = new THREE.Color(0x27611d);
+            const glossyTip = new THREE.Color(0x479630);
             const tmp = new THREE.Color();
 
             for (let i = 0; i < pos.count; i++) {
@@ -453,13 +472,13 @@
                 const u = x / (width * 0.5);
                 const v = y / length;
 
-                const taper = Math.sin(Math.pow(v, 0.8) * Math.PI);
-                const serration = 1.0 + Math.sin(v * Math.PI * 6) * 0.08 * (1 - v);
+                const taper = Math.sin(Math.pow(v, 0.78) * Math.PI);
+                const serration = 1.0 + Math.sin(v * Math.PI * 7) * 0.09 * (1 - v);
                 x *= taper * serration;
-                pos.setXYZ(i, x, y, Math.abs(u) * 0.025 - Math.pow(v, 2.0) * length * 0.22);
+                pos.setXYZ(i, x, y, Math.abs(u) * 0.028 - Math.pow(v, 2.0) * length * 0.24);
 
                 tmp.copy(stemGreen).lerp(leafGreen, Math.min(1, v * 1.4));
-                if (v > 0.6) tmp.lerp(tipGreen, (v - 0.6) / 0.4);
+                if (v > 0.55) tmp.lerp(glossyTip, (v - 0.55) / 0.45);
                 colors[i * 3] = tmp.r;
                 colors[i * 3 + 1] = tmp.g;
                 colors[i * 3 + 2] = tmp.b;
@@ -473,28 +492,30 @@
             const parts = [];
             const curve = new THREE.CatmullRomCurve3([
                 new THREE.Vector3(0, 0, 0),
-                new THREE.Vector3(0.015, 0.35, 0.01),
-                new THREE.Vector3(-0.01, 0.72, 0.025),
+                new THREE.Vector3(0.016, 0.35, 0.01),
+                new THREE.Vector3(-0.012, 0.72, 0.025),
                 new THREE.Vector3(0.005, 1.05, 0.015)
             ]);
-            const stemGeo = new THREE.TubeGeometry(curve, 10, 0.016, 6, false);
-            colorizeGeometry(stemGeo, 0x183612, 0x2b5e1e, 0, 1.05);
+            const stemGeo = new THREE.TubeGeometry(curve, 12, 0.016, 7, false);
+            colorizeGeometry(stemGeo, 0x163310, 0x2a5e1d, 0, 1.05);
             parts.push(stemGeo);
 
-            [0.22, 0.48, 0.76].forEach((t, idx) => {
+            // Curved rose thorns
+            [0.20, 0.45, 0.70, 0.88].forEach((t, idx) => {
                 const pt = curve.getPoint(t);
-                const thorn = new THREE.ConeGeometry(0.012, 0.045, 4);
-                thorn.rotateZ(-Math.PI * 0.42);
+                const thorn = new THREE.ConeGeometry(0.011, 0.044, 5);
+                thorn.rotateZ(-Math.PI * 0.44);
                 thorn.rotateY(idx * 2.1);
                 thorn.translate(pt.x, pt.y, pt.z);
-                colorizeGeometry(thorn, 0x3b2316, 0x5c2018, pt.y - 0.03, pt.y + 0.03);
+                colorizeGeometry(thorn, 0x3b1f14, 0x631c18, pt.y - 0.03, pt.y + 0.03);
                 parts.push(thorn);
             });
 
+            // 3 Compound 3-Leaflet Rose Branches
             [
-                { t: 0.32, rotY: 0.4, tilt: 0.85, scale: 1.05 },
-                { t: 0.56, rotY: 3.5, tilt: 0.78, scale: 0.95 },
-                { t: 0.78, rotY: 1.9, tilt: 0.70, scale: 0.80 }
+                { t: 0.30, rotY: 0.4, tilt: 0.85, scale: 1.08 },
+                { t: 0.55, rotY: 3.5, tilt: 0.78, scale: 0.96 },
+                { t: 0.78, rotY: 1.9, tilt: 0.68, scale: 0.82 }
             ].forEach(cfg => {
                 const origin = curve.getPoint(cfg.t);
                 const mat = new THREE.Matrix4()
@@ -502,23 +523,23 @@
                     .multiply(new THREE.Matrix4().makeRotationY(cfg.rotY))
                     .multiply(new THREE.Matrix4().makeRotationX(cfg.tilt));
 
-                const stalk = new THREE.CylinderGeometry(0.006, 0.009, 0.22 * cfg.scale, 4);
-                stalk.translate(0, 0.11 * cfg.scale, 0);
-                colorizeGeometry(stalk, 0x1d4216, 0x2d6622, 0, 0.22 * cfg.scale);
+                const stalk = new THREE.CylinderGeometry(0.006, 0.009, 0.23 * cfg.scale, 5);
+                stalk.translate(0, 0.115 * cfg.scale, 0);
+                colorizeGeometry(stalk, 0x1b3f14, 0x2d6622, 0, 0.23 * cfg.scale);
                 stalk.applyMatrix4(mat);
                 parts.push(stalk);
 
-                const mainLeaf = createLeafletGeo(0.24 * cfg.scale, 0.14 * cfg.scale);
+                const mainLeaf = createLeafletGeo(0.25 * cfg.scale, 0.145 * cfg.scale);
                 mainLeaf.rotateX(0.25);
-                mainLeaf.translate(0, 0.20 * cfg.scale, 0);
+                mainLeaf.translate(0, 0.21 * cfg.scale, 0);
                 mainLeaf.applyMatrix4(mat);
                 parts.push(mainLeaf);
 
                 [-1, 1].forEach(side => {
-                    const sideLeaf = createLeafletGeo(0.18 * cfg.scale, 0.11 * cfg.scale);
+                    const sideLeaf = createLeafletGeo(0.19 * cfg.scale, 0.115 * cfg.scale);
                     sideLeaf.rotateZ(side * -1.05);
                     sideLeaf.rotateX(0.35);
-                    sideLeaf.translate(side * 0.02 * cfg.scale, 0.12 * cfg.scale, 0);
+                    sideLeaf.translate(side * 0.02 * cfg.scale, 0.125 * cfg.scale, 0);
                     sideLeaf.applyMatrix4(mat);
                     parts.push(sideLeaf);
                 });
@@ -531,34 +552,44 @@
             const parts = [];
             const headY = 1.05;
 
-            const receptacle = new THREE.SphereGeometry(0.042, 8, 6);
+            // Swollen green receptacle & 5 curled-back sepals under the bloom
+            const receptacle = new THREE.SphereGeometry(0.044, 10, 8);
             receptacle.scale(1, 0.85, 1);
             receptacle.translate(0.005, headY, 0.015);
-            colorizeGeometry(receptacle, 0x1c4215, 0x2f6b22, headY - 0.04, headY + 0.04);
+            colorizeGeometry(receptacle, 0x1a3d13, 0x2f6b22, headY - 0.04, headY + 0.04);
             parts.push(receptacle);
 
             for (let s = 0; s < 5; s++) {
-                const sepal = createLeafletGeo(0.13, 0.042);
-                sepal.rotateX(1.35);
+                const sepal = createLeafletGeo(0.14, 0.044);
+                sepal.rotateX(1.38);
                 sepal.rotateY((s / 5) * Math.PI * 2);
                 sepal.translate(0.005, headY + 0.01, 0.015);
                 parts.push(sepal);
             }
 
-            const totalPetals = 16;
-            const goldenAngle = 2.39996;
+            // 28 Layered Spiral Petals:
+            // Inner 8 form a tight upright spiral cone; middle 10 cup outward; outer 10 reflex gracefully
+            const totalPetals = 28;
+            const goldenAngle = 2.39996; // 137.508 degrees
+
             for (let i = 0; i < totalPetals; i++) {
-                const progress = i / (totalPetals - 1);
-                const petal = createSculptedPetal(
-                    0.105 + progress * 0.17,
-                    0.145 + progress * 0.115,
-                    0.032 + progress * 0.026,
-                    0.01 + Math.pow(progress, 1.45) * 0.068
-                );
-                petal.rotateX(0.15 + Math.pow(progress, 0.85) * 0.94);
-                petal.translate(0, 0, 0.01 + progress * 0.056);
-                petal.rotateY(i * goldenAngle);
-                petal.translate(0.005, headY + 0.015 + (1 - progress) * 0.02, 0.015);
+                const p = i / (totalPetals - 1); // 0 = innermost heart, 1 = outermost guard petal
+                const width = 0.085 + Math.pow(p, 0.85) * 0.21;
+                const height = 0.145 + Math.pow(p, 0.8) * 0.135;
+                const cupDepth = 0.036 + Math.sin(p * Math.PI) * 0.028;
+                const curlOut = 0.006 + Math.pow(p, 1.65) * 0.085;
+                const ruffleAmt = 0.002 + p * 0.009;
+
+                const petal = createRealisticRosePetal(width, height, cupDepth, curlOut, ruffleAmt);
+
+                const tiltOut = 0.08 + Math.pow(p, 0.92) * 1.02;
+                const radius = 0.006 + Math.pow(p, 0.9) * 0.068;
+                const angle = i * goldenAngle;
+
+                petal.rotateX(tiltOut);
+                petal.translate(0, 0, radius);
+                petal.rotateY(angle);
+                petal.translate(0.005, headY + 0.014 + (1 - p) * 0.026, 0.015);
                 parts.push(petal);
             }
             return mergeGeometries(parts);
@@ -568,25 +599,34 @@
             const parts = [];
             const headY = 1.05;
 
-            const receptacle = new THREE.SphereGeometry(0.036, 8, 6);
-            receptacle.scale(1, 1.15, 1);
+            // Swollen green hip/receptacle
+            const receptacle = new THREE.SphereGeometry(0.038, 10, 8);
+            receptacle.scale(1, 1.2, 1);
             receptacle.translate(0.005, headY, 0.015);
-            colorizeGeometry(receptacle, 0x1b3d14, 0x2f6922, headY - 0.04, headY + 0.04);
+            colorizeGeometry(receptacle, 0x193b12, 0x2f6922, headY - 0.04, headY + 0.04);
             parts.push(receptacle);
 
-            for (let i = 0; i < 6; i++) {
-                const progress = i / 5;
-                const petal = createSculptedPetal(0.105 + progress * 0.035, 0.175 + progress * 0.025, 0.044, 0.008);
-                petal.rotateX(-0.09 + progress * 0.15);
-                petal.translate(0, 0, 0.012 + progress * 0.013);
-                petal.rotateY(i * 2.35);
+            // 8 Tightly Furled Spiral Petals forming a pointed velvety teardrop bud
+            for (let i = 0; i < 8; i++) {
+                const p = i / 7;
+                const petal = createRealisticRosePetal(
+                    0.095 + p * 0.045,
+                    0.175 + p * 0.03,
+                    0.048,
+                    0.005 + p * 0.012,
+                    0.003
+                );
+                petal.rotateX(-0.11 + p * 0.19);
+                petal.translate(0, 0, 0.009 + p * 0.016);
+                petal.rotateY(i * 2.38);
                 petal.translate(0.005, headY + 0.02, 0.015);
                 parts.push(petal);
             }
 
+            // 5 Long Pointed Green Sepals clasping the bud with slightly flared tips
             for (let s = 0; s < 5; s++) {
-                const sepal = createLeafletGeo(0.175, 0.035);
-                sepal.rotateX(0.22);
+                const sepal = createLeafletGeo(0.185, 0.038);
+                sepal.rotateX(0.24);
                 sepal.rotateY((s / 5) * Math.PI * 2 + 0.3);
                 sepal.translate(0.005, headY + 0.01, 0.015);
                 parts.push(sepal);
@@ -601,9 +641,9 @@
         // Small Grass Tuft Geometry
         function buildGrassTuftGeo() {
             const blades = [];
-            for (let b = 0; b < 4; b++) {
-                const h = 0.24 + (b % 2) * 0.12;
-                const blade = new THREE.PlaneGeometry(0.036, h, 1, 3);
+            for (let b = 0; b < 5; b++) {
+                const h = 0.22 + (b % 3) * 0.09;
+                const blade = new THREE.PlaneGeometry(0.034, h, 1, 3);
                 blade.translate(0, h * 0.5, 0);
                 const pos = blade.attributes.position;
                 for (let i = 0; i < pos.count; i++) {
@@ -611,9 +651,9 @@
                     pos.setX(i, pos.getX(i) * (1 - t));
                     pos.setZ(i, Math.pow(t, 2) * 0.08);
                 }
-                blade.rotateY((b / 4) * Math.PI * 2);
-                blade.translate((b - 1.5) * 0.034, 0, 0);
-                colorizeGeometry(blade, 0x1c4213, 0x56a334, 0, h);
+                blade.rotateY((b / 5) * Math.PI * 2);
+                blade.translate((b - 2) * 0.028, 0, 0);
+                colorizeGeometry(blade, 0x1b4012, 0x56a633, 0, h);
                 blade.computeVertexNormals();
                 blades.push(blade);
             }
@@ -621,25 +661,38 @@
         }
         const grassTuftGeo = buildGrassTuftGeo();
 
-        // Small Colorful Ground Wildflowers (built with explicit vertex colors so they always show!)
-        function buildColoredWildflowerGeo(petalHex) {
+        // --- 7. DENSE CARPET OF COLORFUL SMALL GROUND WILDFLOWERS (8 COLORS) ---
+        function buildColoredWildflowerGeo(petalHex, centerHex) {
             const parts = [];
-            const stem = new THREE.CylinderGeometry(0.005, 0.007, 0.18, 4);
-            stem.translate(0, 0.09, 0);
-            colorizeGeometry(stem, 0x1d4714, 0x3b7d26, 0, 0.18);
+            const h = 0.14;
+            const stem = new THREE.CylinderGeometry(0.004, 0.006, h, 4);
+            stem.translate(0, h * 0.5, 0);
+            colorizeGeometry(stem, 0x1b4512, 0x3b7d26, 0, h);
             parts.push(stem);
 
-            const center = new THREE.SphereGeometry(0.018, 5, 4);
-            center.translate(0, 0.185, 0);
-            colorizeGeometry(center, 0xd97706, 0xfbbf24, 0.16, 0.21);
+            // Tiny basal leaves at ground level
+            for (let l = 0; l < 2; l++) {
+                const leaf = new THREE.PlaneGeometry(0.028, 0.055, 1, 1);
+                leaf.translate(0, 0.028, 0);
+                leaf.rotateX(-1.1);
+                leaf.rotateY(l * Math.PI + 0.5);
+                leaf.translate(0, 0.015, 0);
+                colorizeGeometry(leaf, 0x1f4d15, 0x438c2b, 0, 0.06);
+                leaf.computeVertexNormals();
+                parts.push(leaf);
+            }
+
+            const center = new THREE.SphereGeometry(0.017, 5, 4);
+            center.translate(0, h + 0.004, 0);
+            colorizeGeometry(center, centerHex, centerHex, h - 0.02, h + 0.03);
             parts.push(center);
 
-            for (let p = 0; p < 5; p++) {
-                const petal = new THREE.PlaneGeometry(0.048, 0.06, 1, 1);
-                petal.translate(0, 0.032, 0);
-                petal.rotateX(-Math.PI * 0.42);
-                petal.rotateY((p / 5) * Math.PI * 2);
-                petal.translate(0, 0.18, 0);
+            for (let p = 0; p < 6; p++) {
+                const petal = new THREE.PlaneGeometry(0.042, 0.056, 1, 1);
+                petal.translate(0, 0.03, 0);
+                petal.rotateX(-Math.PI * 0.43);
+                petal.rotateY((p / 6) * Math.PI * 2);
+                petal.translate(0, h, 0);
                 colorizeGeometry(petal, petalHex, petalHex, 0, 0.25);
                 petal.computeVertexNormals();
                 parts.push(petal);
@@ -648,17 +701,22 @@
         }
 
         const wildflowerGeos = [
-            buildColoredWildflowerGeo(0xfff066), // sunny yellow
-            buildColoredWildflowerGeo(0xffffff), // pure white daisy
-            buildColoredWildflowerGeo(0xc49bff), // soft violet
-            buildColoredWildflowerGeo(0xff9ecd), // pastel pink
-            buildColoredWildflowerGeo(0x7dd3fc)  // sky-blue forget-me-not
+            buildColoredWildflowerGeo(0xfff04d, 0xd97706), // Buttercup yellow
+            buildColoredWildflowerGeo(0xffffff, 0xfbbf24), // White daisy
+            buildColoredWildflowerGeo(0xb784ff, 0xfde047), // Lavender violet
+            buildColoredWildflowerGeo(0xff85c0, 0xfef08a), // Rose-pink blossom
+            buildColoredWildflowerGeo(0x67d4ff, 0xffffff), // Sky-blue forget-me-not
+            buildColoredWildflowerGeo(0xff9a3c, 0x7c2d12), // Warm marigold orange
+            buildColoredWildflowerGeo(0xffb5a7, 0xfbbf24), // Coral peach
+            buildColoredWildflowerGeo(0xf43f5e, 0xfde047)  // Bright magenta-pink
         ];
 
-        // --- 6. WIND MATERIAL ---
+        // --- 8. WIND MATERIAL ---
         const windUniforms = { uTime: { value: 0 } };
-        const plantMaterial = new THREE.MeshLambertMaterial({
+        const plantMaterial = new THREE.MeshStandardMaterial({
             vertexColors: true,
+            roughness: 0.56,
+            metalness: 0.03,
             side: THREE.DoubleSide
         });
 
@@ -684,10 +742,14 @@
             );
         };
 
-        // --- 7. DRIFTING RED ROSE PETALS ---
-        const PETAL_COUNT = 150;
-        const driftingPetalGeo = createSculptedPetal(0.075, 0.09, 0.02, 0.015);
-        const driftingPetalMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+        // --- 9. DRIFTING RED ROSE PETALS ---
+        const PETAL_COUNT = 165;
+        const driftingPetalGeo = createRealisticRosePetal(0.08, 0.095, 0.022, 0.018, 0.004);
+        const driftingPetalMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.45,
+            side: THREE.DoubleSide
+        });
         const driftingPetals = new THREE.InstancedMesh(driftingPetalGeo, driftingPetalMat, PETAL_COUNT);
         driftingPetals.frustumCulled = false;
         scene.add(driftingPetals);
@@ -703,7 +765,7 @@
             });
         }
 
-        // --- 8. INFINITE CHUNK SYSTEM ---
+        // --- 10. INFINITE CHUNK SYSTEM ---
         const CHUNK_SIZE = 24;
         const RENDER_DISTANCE = 3;
         const activeChunks = new Map();
@@ -749,10 +811,10 @@
             const bloomTransforms = [];
             const budTransforms = [];
             const grassTransforms = [];
-            const flowerBuckets = [[], [], [], [], []];
+            const flowerBuckets = [[], [], [], [], [], [], [], []];
 
             // Red Roses & Red Rosebuds
-            for (let i = 0; i < 65; i++) {
+            for (let i = 0; i < 66; i++) {
                 const rx = startX + pseudoRandom(cx * 100 + i, cz) * CHUNK_SIZE;
                 const rz = startZ + pseudoRandom(cx, cz * 100 + i) * CHUNK_SIZE;
                 if (Math.abs(rx) > 52 && pseudoRandom(rx, rz) > 0.35) continue;
@@ -761,41 +823,45 @@
                 const seed = pseudoRandom(rx * 1.7, rz * 2.3);
                 dummy.position.set(rx, ry - 0.03, rz);
                 dummy.rotation.set(
-                    (pseudoRandom(rx, i) - 0.5) * 0.18,
+                    (pseudoRandom(rx, i) - 0.5) * 0.16,
                     seed * Math.PI * 2,
-                    (pseudoRandom(rz, i) - 0.5) * 0.18
+                    (pseudoRandom(rz, i) - 0.5) * 0.16
                 );
-                dummy.scale.setScalar(0.85 + pseudoRandom(rz, rx) * 0.55);
+                dummy.scale.setScalar(0.88 + pseudoRandom(rz, rx) * 0.52);
                 dummy.updateMatrix();
 
                 if (seed > 0.34) bloomTransforms.push(dummy.matrix.clone());
                 else budTransforms.push(dummy.matrix.clone());
             }
 
-            // Grass Tufts
-            for (let g = 0; g < 120; g++) {
+            // Lush Grass Tufts
+            for (let g = 0; g < 165; g++) {
                 const gx = startX + pseudoRandom(cx * 53 + g, cz * 19) * CHUNK_SIZE;
                 const gz = startZ + pseudoRandom(cx * 17, cz * 61 + g) * CHUNK_SIZE;
                 if (Math.abs(gx) > 54) continue;
 
                 dummy.position.set(gx, getTerrainHeight(gx, gz) - 0.02, gz);
                 dummy.rotation.set(0, pseudoRandom(gx, gz) * Math.PI * 2, 0);
-                dummy.scale.setScalar(0.8 + pseudoRandom(gz, gx) * 0.9);
+                dummy.scale.setScalar(0.78 + pseudoRandom(gz, gx) * 0.92);
                 dummy.updateMatrix();
                 grassTransforms.push(dummy.matrix.clone());
             }
 
-            // Small Colorful Ground Wildflowers
-            for (let f = 0; f < 60; f++) {
-                const fx = startX + pseudoRandom(cx * 31 + f, cz * 71) * CHUNK_SIZE;
-                const fz = startZ + pseudoRandom(cx * 89, cz * 29 + f) * CHUNK_SIZE;
-                if (Math.abs(fx) > 48) continue;
+            // High-Magnitude Carpet of Small Colorful Ground Wildflowers (320 per chunk!)
+            for (let f = 0; f < 320; f++) {
+                const fx = startX + pseudoRandom(cx * 31 + f * 1.3, cz * 71 + f * 0.7) * CHUNK_SIZE;
+                const fz = startZ + pseudoRandom(cx * 89 + f * 0.9, cz * 29 + f * 1.7) * CHUNK_SIZE;
+                if (Math.abs(fx) > 52) continue;
 
                 const fSeed = pseudoRandom(fx * 2.1, fz * 1.9);
                 const bucketIdx = Math.floor(fSeed * wildflowerGeos.length);
                 dummy.position.set(fx, getTerrainHeight(fx, fz) - 0.01, fz);
-                dummy.rotation.set(0, fSeed * Math.PI * 2, 0);
-                dummy.scale.setScalar(0.85 + fSeed * 0.75);
+                dummy.rotation.set(
+                    (pseudoRandom(fx, f) - 0.5) * 0.22,
+                    fSeed * Math.PI * 2,
+                    (pseudoRandom(fz, f) - 0.5) * 0.22
+                );
+                dummy.scale.setScalar(0.75 + pseudoRandom(fz, fx) * 0.85);
                 dummy.updateMatrix();
                 flowerBuckets[bucketIdx].push(dummy.matrix.clone());
             }
@@ -847,7 +913,7 @@
             }
         }
 
-        // --- 9. CONTROLS ---
+        // --- 11. CONTROLS ---
         const joyBase = document.getElementById('joy-base');
         const joyKnob = document.getElementById('joy-knob');
 
@@ -858,7 +924,7 @@
         let lastLook = { x: 0, y: 0 };
 
         let yaw = 0;
-        let pitch = 0.04; // Slightly angled up so sky, sun & clouds are visible immediately
+        let pitch = 0.02;
         const maxJoyRadius = 44;
 
         window.addEventListener('touchstart', (e) => {
@@ -927,14 +993,13 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
-        // --- 10. ANIMATION LOOP ---
+        // --- 12. ANIMATION LOOP ---
         const clock = new THREE.Clock();
         const SIGN_INTERVAL_DIST = 0.85 * 10; // 10 steps (~8.5m)
         let distanceSinceLastSign = 0;
         let signSideToggle = 1;
         let lastPos = new THREE.Vector3(0, 0, 0);
 
-        // Initial garden stake sign visible straight ahead at start
         spawnGardenStakeSign(0.95, -3.0, -0.22);
 
         function animate() {
