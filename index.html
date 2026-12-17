@@ -18,9 +18,105 @@
         body {
             margin: 0;
             overflow: hidden;
-            background-color: #7ec8f2;
+            background-color: #2b0612;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
+
+        /* --- 60 FPS ROSE TUNNEL INTRO PAGE --- */
+        #intro-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #2b0410;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transition: opacity 1.1s ease, visibility 1.1s ease;
+        }
+        #intro-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        #intro-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        #intro-vignette {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(60, 4, 22, 0.15) 0%, rgba(28, 2, 10, 0.58) 100%);
+            pointer-events: none;
+        }
+        #intro-content {
+            position: relative;
+            z-index: 2;
+            padding: 28px 30px 30px;
+            max-width: 340px;
+            background: rgba(45, 4, 18, 0.42);
+            border-radius: 22px;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 215, 225, 0.4);
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+        }
+        #intro-title {
+            font-family: 'Great Vibes', cursive;
+            font-size: 3rem;
+            line-height: 1.12;
+            color: #fff5e1;
+            margin: 0 0 6px 0;
+            text-shadow: 0 4px 16px rgba(0, 0, 0, 0.72);
+        }
+        #intro-sub {
+            font-family: 'Great Vibes', cursive;
+            font-size: 1.85rem;
+            color: #f8d4a4;
+            margin: 0 0 24px 0;
+        }
+        #start-btn {
+            padding: 13px 44px;
+            font-size: 1.08rem;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            color: #fff;
+            background: linear-gradient(135deg, #f52263, #a80638);
+            border: 1.5px solid rgba(255, 230, 236, 0.78);
+            border-radius: 999px;
+            cursor: pointer;
+            box-shadow: 0 6px 24px rgba(245, 34, 99, 0.55);
+            transition: transform 0.15s ease;
+        }
+        #start-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* --- MUSIC TOGGLE --- */
+        #music-toggle {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 60;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: rgba(15, 28, 42, 0.5);
+            color: #fff;
+            font-size: 1.05rem;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        /* --- 3D GARDEN UI --- */
         #ui {
             position: absolute;
             top: 14px;
@@ -33,17 +129,17 @@
             -webkit-backdrop-filter: blur(8px);
             pointer-events: none;
             border: 1px solid rgba(255, 255, 255, 0.25);
-            max-width: 295px;
+            max-width: 265px;
         }
-        h1 {
+        #ui h1 {
             margin: 0 0 3px 0;
-            font-size: 0.98rem;
+            font-size: 0.96rem;
             font-weight: 600;
             color: #ffe3e8;
         }
-        p {
+        #ui p {
             margin: 2px 0;
-            font-size: 0.76rem;
+            font-size: 0.75rem;
             color: #f4f8ff;
         }
         #joy-base {
@@ -70,6 +166,21 @@
     </style>
 </head>
 <body>
+    <!-- INTRO PAGE (Matches the falling pink-rose tunnel video at 60 FPS) -->
+    <div id="intro-screen">
+        <canvas id="intro-canvas"></canvas>
+        <div id="intro-vignette"></div>
+        <div id="intro-content">
+            <h1 id="intro-title">Tehreem's Eternal Rose Garden</h1>
+            <p id="intro-sub">by Kuldeep</p>
+            <button id="start-btn">Start</button>
+        </div>
+    </div>
+
+    <audio id="bg-music" src="song.mp3" loop preload="auto"></audio>
+    <button id="music-toggle" aria-label="Toggle music">🔊</button>
+
+    <!-- 3D GARDEN HUD -->
     <div id="ui">
         <h1>Tehreem's Eternal Rose Garden</h1>
         <p><b>Left thumb:</b> Drag to walk</p>
@@ -83,7 +194,182 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
     <script>
-        // --- 1. SCENE, RENDERER & LIGHTING (60 FPS Mobile Tuned) ---
+        // ============================================================
+        // PART A: 60 FPS PROCEDURAL PINK-ROSE TUNNEL INTRO PAGE
+        // ============================================================
+        const introCanvas = document.getElementById('intro-canvas');
+        const introCtx = introCanvas.getContext('2d');
+        let introActive = true;
+
+        function resizeIntro() {
+            introCanvas.width = Math.floor(window.innerWidth * Math.min(window.devicePixelRatio || 1, 1.5));
+            introCanvas.height = Math.floor(window.innerHeight * Math.min(window.devicePixelRatio || 1, 1.5));
+        }
+        resizeIntro();
+        window.addEventListener('resize', resizeIntro);
+
+        // Pre-render a single lush high-detail pink rose sprite once for locked 60 FPS
+        function createRoseSpriteTexture(size) {
+            const c = document.createElement('canvas');
+            c.width = size;
+            c.height = size;
+            const ctx = c.getContext('2d');
+            const cx = size / 2;
+            const cy = size / 2;
+
+            // Soft deep crimson base halo
+            const bg = ctx.createRadialGradient(cx, cy, size * 0.05, cx, cy, size * 0.48);
+            bg.addColorStop(0, '#780224');
+            bg.addColorStop(0.65, '#c40c45');
+            bg.addColorStop(1, 'rgba(180, 12, 65, 0)');
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.arc(cx, cy, size * 0.48, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Layered spiral rose petals matching the reference video palette
+            const totalPetals = 34;
+            const goldenAngle = 2.39996;
+            for (let i = totalPetals - 1; i >= 0; i--) {
+                const t = i / (totalPetals - 1); // 0 = inner center, 1 = outer guard petals
+                const angle = i * goldenAngle;
+                const dist = Math.pow(t, 0.85) * size * 0.24;
+                const px = cx + Math.cos(angle) * dist;
+                const py = cy + Math.sin(angle) * dist;
+                const pw = size * (0.09 + t * 0.19);
+                const ph = size * (0.075 + t * 0.145);
+
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(angle + Math.PI / 2);
+
+                const pGrad = ctx.createLinearGradient(0, ph * 0.5, 0, -ph * 0.5);
+                if (t < 0.35) {
+                    pGrad.addColorStop(0, '#59001a');
+                    pGrad.addColorStop(0.55, '#bf0a40');
+                    pGrad.addColorStop(1, '#ff5c8a');
+                } else {
+                    pGrad.addColorStop(0, '#960630');
+                    pGrad.addColorStop(0.5, '#f02965');
+                    pGrad.addColorStop(1, '#ff85a8');
+                }
+
+                ctx.fillStyle = pGrad;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, pw * 0.5, ph * 0.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = 'rgba(255, 190, 210, 0.42)';
+                ctx.lineWidth = Math.max(1, size * 0.005);
+                ctx.beginPath();
+                ctx.arc(0, -ph * 0.05, pw * 0.38, Math.PI * 1.15, Math.PI * 1.85);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+            return c;
+        }
+
+        const roseSprite = createRoseSpriteTexture(256);
+
+        // Create dense 3D depth field of roses rushing toward the camera
+        const INTRO_ROSE_COUNT = 165;
+        const introRoses = [];
+        for (let i = 0; i < INTRO_ROSE_COUNT; i++) {
+            introRoses.push({
+                x: (Math.random() - 0.5) * 2.6,
+                y: (Math.random() - 0.5) * 2.6,
+                z: Math.random() * 1.0, // 0 = far, 1 = close to camera
+                speed: 0.14 + Math.random() * 0.08,
+                rot: Math.random() * Math.PI * 2,
+                rotSpeed: (Math.random() - 0.5) * 0.45,
+                size: 0.32 + Math.random() * 0.28
+            });
+        }
+
+        let lastIntroTime = performance.now();
+        function renderIntro(now) {
+            if (!introActive) return;
+            requestAnimationFrame(renderIntro);
+
+            const dt = Math.min((now - lastIntroTime) / 1000, 0.05);
+            lastIntroTime = now;
+
+            const w = introCanvas.width;
+            const h = introCanvas.height;
+            const maxDim = Math.max(w, h);
+
+            // Deep rose background matching the video
+            introCtx.fillStyle = '#3d0517';
+            introCtx.fillRect(0, 0, w, h);
+
+            // Advance & sort far-to-near for lush overlapping depth
+            for (let i = 0; i < INTRO_ROSE_COUNT; i++) {
+                const r = introRoses[i];
+                r.z += r.speed * dt;
+                r.rot += r.rotSpeed * dt;
+                if (r.z > 1.05) {
+                    r.z = 0.01;
+                    r.x = (Math.random() - 0.5) * 2.6;
+                    r.y = (Math.random() - 0.5) * 2.6;
+                    r.rot = Math.random() * Math.PI * 2;
+                }
+            }
+            introRoses.sort((a, b) => a.z - b.z);
+
+            for (let i = 0; i < INTRO_ROSE_COUNT; i++) {
+                const r = introRoses[i];
+                const perspective = 0.18 + Math.pow(r.z, 2.15) * 2.25;
+                const sx = w * 0.5 + r.x * w * 0.48 * perspective;
+                const sy = h * 0.5 + r.y * h * 0.48 * perspective;
+                const drawSize = r.size * maxDim * perspective * 0.55;
+
+                // Fade in from deep velvet background & gently fade out as passing camera
+                let alpha = Math.min(1, r.z * 2.4);
+                if (r.z > 0.9) alpha *= Math.max(0, 1 - (r.z - 0.9) / 0.15);
+
+                introCtx.globalAlpha = alpha;
+                introCtx.save();
+                introCtx.translate(sx, sy);
+                introCtx.rotate(r.rot);
+                introCtx.drawImage(roseSprite, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+                introCtx.restore();
+            }
+            introCtx.globalAlpha = 1;
+        }
+        requestAnimationFrame(renderIntro);
+
+        // ============================================================
+        // PART B: START BUTTON & BACKGROUND MUSIC
+        // ============================================================
+        const introScreen = document.getElementById('intro-screen');
+        const startBtn = document.getElementById('start-btn');
+        const bgMusic = document.getElementById('bg-music');
+        const musicToggle = document.getElementById('music-toggle');
+
+        startBtn.addEventListener('click', () => {
+            introScreen.classList.add('hidden');
+            musicToggle.style.display = 'flex';
+            bgMusic.volume = 0.65;
+            bgMusic.play().catch(() => {});
+            setTimeout(() => {
+                introActive = false; // Frees 100% of GPU/CPU for the 3D valley
+            }, 1150);
+        });
+
+        musicToggle.addEventListener('click', () => {
+            if (bgMusic.paused) {
+                bgMusic.play().catch(() => {});
+                musicToggle.textContent = '🔊';
+            } else {
+                bgMusic.pause();
+                musicToggle.textContent = '🔇';
+            }
+        });
+
+        // ============================================================
+        // PART C: 3D ETERNAL ROSE GARDEN (60 FPS, BUG-FIXED)
+        // ============================================================
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x87cefa);
         scene.fog = new THREE.FogExp2(0xc4e6fb, 0.0115);
@@ -108,7 +394,6 @@
         sunLight.position.set(18, 36, -120);
         scene.add(sunLight);
 
-        // --- 2. SKY BLUE DOME, RISING SUN & CLOUDS ---
         function createSkyTexture() {
             const c = document.createElement('canvas');
             c.width = 128;
@@ -170,7 +455,6 @@
         }
         scene.add(cloudContainer);
 
-        // --- 3. VALLEY TERRAIN MATH & GRASS TEXTURE ---
         function getTerrainHeight(x, z) {
             const valleyWalls = Math.pow(Math.abs(x) * 0.025, 2.0) * 5.2;
             const rollingHills = Math.sin(x * 0.065) * Math.cos(z * 0.065) * 1.35
@@ -226,7 +510,6 @@
             vertexColors: true
         });
 
-        // --- 4. GARDEN STAKE SIGN ("Tehreem's Eternal Rose Garden by Kuldeep") ---
         function createSignTexture() {
             const canvas = document.createElement('canvas');
             canvas.width = 768;
@@ -331,7 +614,6 @@
             }
         }
 
-        // --- 5. GEOMETRY MERGER & COLOR HELPERS ---
         function mergeGeometries(geos) {
             let totalVerts = 0;
             let totalIndices = 0;
@@ -396,7 +678,6 @@
             return geo;
         }
 
-        // --- 6. PHOTO-MATCHED HYBRID TEA RED ROSES (Lightweight 60 FPS Mesh) ---
         function createRealisticRosePetal(width, height, cupDepth, curlOut, ruffleAmt, isOuter) {
             const geo = new THREE.PlaneGeometry(width, height, 3, 3);
             geo.translate(0, height * 0.5, 0);
@@ -675,7 +956,6 @@
             buildColoredWildflowerGeo(0xf43f5e, 0xfde047)
         ];
 
-        // --- 7. GPU WIND SHADER MATERIAL (FIXED: MeshBasicMaterial removes black squares) ---
         const windUniforms = { uTime: { value: 0 } };
         const plantMaterial = new THREE.MeshBasicMaterial({
             vertexColors: true,
@@ -704,7 +984,6 @@
             );
         };
 
-        // --- 8. 420 COLORFUL GPU-ANIMATED BUTTERFLIES ---
         function buildButterflyGeometry() {
             const parts = [];
             const body = new THREE.CylinderGeometry(0.006, 0.004, 0.09, 4);
@@ -807,7 +1086,6 @@
         butterflyInst.instanceColor.needsUpdate = true;
         scene.add(butterflyInst);
 
-        // --- 9. DRIFTING RED ROSE PETALS ---
         const PETAL_COUNT = 120;
         const driftingPetalGeo = createRealisticRosePetal(0.08, 0.095, 0.022, 0.018, 0.004, true);
         const driftingPetalMat = new THREE.MeshBasicMaterial({
@@ -829,7 +1107,6 @@
             });
         }
 
-        // --- 10. INFINITE CHUNK SYSTEM (60 FPS Balanced) ---
         const CHUNK_SIZE = 24;
         const RENDER_DISTANCE = 2;
         const activeChunks = new Map();
@@ -877,7 +1154,6 @@
             const grassTransforms = [];
             const flowerBuckets = [[], [], [], [], [], [], [], []];
 
-            // 405 Red Rose & Rosebud Plants per chunk
             for (let i = 0; i < 405; i++) {
                 const rx = startX + pseudoRandom(cx * 100 + i, cz) * CHUNK_SIZE;
                 const rz = startZ + pseudoRandom(cx, cz * 100 + i) * CHUNK_SIZE;
@@ -910,7 +1186,6 @@
                 grassTransforms.push(dummy.matrix.clone());
             }
 
-            // 600 Small Ground Wildflowers per chunk
             for (let f = 0; f < 600; f++) {
                 const fx = startX + pseudoRandom(cx * 31 + f * 1.3, cz * 71 + f * 0.7) * CHUNK_SIZE;
                 const fz = startZ + pseudoRandom(cx * 89 + f * 0.9, cz * 29 + f * 1.7) * CHUNK_SIZE;
@@ -976,7 +1251,6 @@
             }
         }
 
-        // --- 11. CONTROLS ---
         const joyBase = document.getElementById('joy-base');
         const joyKnob = document.getElementById('joy-knob');
 
@@ -991,6 +1265,7 @@
         const maxJoyRadius = 44;
 
         window.addEventListener('touchstart', (e) => {
+            if (introActive) return;
             for (const touch of e.changedTouches) {
                 if (touch.clientX < window.innerWidth * 0.5 && moveTouchId === null) {
                     moveTouchId = touch.identifier;
@@ -1008,6 +1283,7 @@
         }, { passive: false });
 
         window.addEventListener('touchmove', (e) => {
+            if (introActive) return;
             e.preventDefault();
             for (const touch of e.changedTouches) {
                 if (touch.identifier === moveTouchId) {
@@ -1056,9 +1332,8 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
-        // --- 12. 60 FPS ANIMATION LOOP ---
         const clock = new THREE.Clock();
-        const SIGN_INTERVAL_DIST = 0.85 * 10; // 10 steps (~8.5m)
+        const SIGN_INTERVAL_DIST = 0.85 * 10;
         let distanceSinceLastSign = 0;
         let signSideToggle = 1;
         const lastPos = new THREE.Vector3(0, 0, 0);
@@ -1082,7 +1357,6 @@
                 c.mesh.position.x = ((c.ox + time * c.speed + 110) % 220) - 110;
             }
 
-            // Update 420 Colorful Butterflies
             for (let i = 0; i < BUTTERFLY_COUNT; i++) {
                 const b = butterflyData[i];
                 const t = time * b.speed + b.phase;
@@ -1104,7 +1378,6 @@
             }
             butterflyInst.instanceMatrix.needsUpdate = true;
 
-            // Update Drifting Red Rose Petals
             for (let i = 0; i < PETAL_COUNT; i++) {
                 const p = petalData[i];
                 const dx = ((p.ox + time * p.speed * 2.3 + 20) % 40) - 20;
@@ -1121,7 +1394,6 @@
             }
             driftingPetals.instanceMatrix.needsUpdate = true;
 
-            // Player movement & camera
             camera.rotation.order = 'YXZ';
             camera.rotation.y = yaw;
             camera.rotation.x = pitch;
