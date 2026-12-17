@@ -675,9 +675,9 @@
             buildColoredWildflowerGeo(0xf43f5e, 0xfde047)
         ];
 
-        // --- 7. GPU WIND SHADER MATERIAL ---
+        // --- 7. GPU WIND SHADER MATERIAL (FIXED: MeshBasicMaterial removes black squares) ---
         const windUniforms = { uTime: { value: 0 } };
-        const plantMaterial = new THREE.MeshLambertMaterial({
+        const plantMaterial = new THREE.MeshBasicMaterial({
             vertexColors: true,
             side: THREE.DoubleSide
         });
@@ -831,7 +831,7 @@
 
         // --- 10. INFINITE CHUNK SYSTEM (60 FPS Balanced) ---
         const CHUNK_SIZE = 24;
-        const RENDER_DISTANCE = 2; // 25 chunks instead of 49 (~50% less GPU load)
+        const RENDER_DISTANCE = 2;
         const activeChunks = new Map();
         const dummy = new THREE.Object3D();
 
@@ -877,7 +877,7 @@
             const grassTransforms = [];
             const flowerBuckets = [[], [], [], [], [], [], [], []];
 
-            // 405 Red Rose & Rosebud Plants per chunk (tripled from 135)
+            // 405 Red Rose & Rosebud Plants per chunk
             for (let i = 0; i < 405; i++) {
                 const rx = startX + pseudoRandom(cx * 100 + i, cz) * CHUNK_SIZE;
                 const rz = startZ + pseudoRandom(cx, cz * 100 + i) * CHUNK_SIZE;
@@ -910,7 +910,7 @@
                 grassTransforms.push(dummy.matrix.clone());
             }
 
-            // 600 Small Ground Wildflowers per chunk (doubled from 300)
+            // 600 Small Ground Wildflowers per chunk
             for (let f = 0; f < 600; f++) {
                 const fx = startX + pseudoRandom(cx * 31 + f * 1.3, cz * 71 + f * 0.7) * CHUNK_SIZE;
                 const fz = startZ + pseudoRandom(cx * 89 + f * 0.9, cz * 29 + f * 1.7) * CHUNK_SIZE;
