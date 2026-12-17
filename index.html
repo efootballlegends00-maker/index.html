@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Tehreem's Eternal Garden</title>
+    <title>Tahreem's Eternal Rose Garden</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
@@ -71,7 +71,7 @@
 </head>
 <body>
     <div id="ui">
-        <h1>Tehreem's Eternal Garden</h1>
+        <h1>Tahreem's Eternal Rose Garden</h1>
         <p><b>Left thumb:</b> Drag to walk</p>
         <p><b>Right thumb:</b> Drag to look around</p>
     </div>
@@ -229,7 +229,7 @@
             vertexColors: true
         });
 
-        // --- 4. GARDEN STAKE SIGN ("Tehreem's Eternal Garden by Kuldeep" in Cursive) ---
+        // --- 4. GARDEN STAKE SIGN ("Tehreem's Eternal Rose Garden by Kuldeep" in Cursive) ---
         function createSignTexture() {
             const canvas = document.createElement('canvas');
             canvas.width = 1024;
@@ -270,10 +270,10 @@
             ctx.shadowOffsetY = 4;
 
             ctx.fillStyle = '#fff6e3';
-            ctx.font = 'italic 92px "Great Vibes", "Brush Script MT", "Apple Chancery", cursive';
+            ctx.font = 'italic 78px "Great Vibes", "Brush Script MT", "Apple Chancery", cursive';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText("Tehreem's Eternal Garden", 512, 234);
+            ctx.fillText("Tehreem's Eternal Rose Garden", 512, 234);
 
             ctx.fillStyle = '#f8d7a6';
             ctx.font = 'italic 68px "Great Vibes", "Brush Script MT", "Apple Chancery", cursive';
@@ -399,17 +399,18 @@
             return geo;
         }
 
-        // --- 6. REALISTIC SCULPTED RED ROSES, BUDS, STEMS & LEAVES (60 FPS Vertex Budget) ---
-        function createRealisticRosePetal(width, height, cupDepth, curlOut, ruffleAmt) {
-            const geo = new THREE.PlaneGeometry(width, height, 5, 5);
+        // --- 6. PHOTO-MATCHED HYBRID TEA RED ROSES, BUDS, STEMS & LEAVES ---
+        function createRealisticRosePetal(width, height, cupDepth, curlOut, ruffleAmt, isOuter) {
+            const geo = new THREE.PlaneGeometry(width, height, 6, 7);
             geo.translate(0, height * 0.5, 0);
             const pos = geo.attributes.position;
             const colors = new Float32Array(pos.count * 3);
 
-            const deepVelvet = new THREE.Color(0x2b0006);
-            const darkRuby = new THREE.Color(0x8f0017);
-            const vividRed = new THREE.Color(0xd60a2c);
-            const sunlitRim = new THREE.Color(0xff2a4b);
+            // Matched to photo: deep burgundy core, rich magenta-crimson body, bright rose-pink curled lip
+            const deepCore = new THREE.Color(0x3a0010);
+            const midCrimson = new THREE.Color(0xbd0636);
+            const richMagenta = new THREE.Color(0xd90b42);
+            const curledEdge = new THREE.Color(0xf22e66);
             const tmp = new THREE.Color();
 
             for (let i = 0; i < pos.count; i++) {
@@ -418,22 +419,23 @@
                 const u = x / (width * 0.5);
                 const v = y / height;
 
-                const wideUpper = Math.sin(Math.pow(v, 0.65) * Math.PI);
-                x *= (0.28 + 0.92 * wideUpper);
+                const upperFlare = Math.sin(Math.pow(v, 0.58) * Math.PI);
+                x *= (0.34 + 0.88 * upperFlare);
 
-                const shoulder = Math.sin(Math.abs(u) * Math.PI) * 0.08 * v * height;
-                const centerDip = (1.0 - Math.min(1.0, Math.abs(u) * 3.2)) * 0.035 * Math.pow(v, 2.0) * height;
-                y += shoulder - centerDip;
+                const cup = (1.0 - Math.pow(u, 2.0)) * Math.sin(v * Math.PI * 0.92) * cupDepth;
 
-                const bowlCup = (1.0 - Math.pow(u, 2.0)) * Math.sin(v * Math.PI) * cupDepth;
-                const edgeReflex = Math.pow(Math.max(0, v - 0.52) / 0.48, 2.2) * curlOut * (0.65 + 0.35 * u * u);
-                const ruffle = Math.sin(u * Math.PI * 2.5) * Math.pow(v, 2.0) * ruffleAmt;
-                pos.setXYZ(i, x, y, bowlCup - edgeReflex + ruffle);
+                const lipStart = isOuter ? 0.58 : 0.72;
+                const lipT = Math.max(0, (v - lipStart) / (1.0 - lipStart));
+                const edgeReflex = Math.pow(lipT, 1.9) * curlOut * (0.75 + 0.25 * (1.0 - u * u));
+                const pointPinch = isOuter ? Math.pow(Math.max(0, v - 0.8), 2.0) * (1.0 - Math.abs(u)) * 0.025 : 0;
 
-                const vein = Math.sin(u * 18.0) * 0.035 * v;
-                if (v < 0.28) tmp.copy(deepVelvet).lerp(darkRuby, v / 0.28);
-                else if (v < 0.75) tmp.copy(darkRuby).lerp(vividRed, (v - 0.28) / 0.47);
-                else tmp.copy(vividRed).lerp(sunlitRim, (v - 0.75) / 0.25);
+                const ruffle = Math.sin(u * Math.PI * 2.2) * Math.pow(v, 2.4) * ruffleAmt;
+                pos.setXYZ(i, x, y + pointPinch, cup - edgeReflex + ruffle);
+
+                const vein = Math.sin(u * 16.0) * 0.025 * v;
+                if (v < 0.25) tmp.copy(deepCore).lerp(midCrimson, v / 0.25);
+                else if (v < 0.72) tmp.copy(midCrimson).lerp(richMagenta, (v - 0.25) / 0.47);
+                else tmp.copy(richMagenta).lerp(curledEdge, (v - 0.72) / 0.28);
                 tmp.offsetHSL(0, 0, vein);
 
                 colors[i * 3] = tmp.r;
@@ -445,15 +447,15 @@
             return geo;
         }
 
-        function createLeafletGeo(length, width) {
-            const geo = new THREE.PlaneGeometry(width, length, 3, 4);
+        function createLeafletGeo(length, width, isSepal) {
+            const geo = new THREE.PlaneGeometry(width, length, 4, 6);
             geo.translate(0, length * 0.5, 0);
             const pos = geo.attributes.position;
             const colors = new Float32Array(pos.count * 3);
 
-            const stemGreen = new THREE.Color(0x143310);
-            const leafGreen = new THREE.Color(0x27611d);
-            const glossyTip = new THREE.Color(0x479630);
+            const baseCol = new THREE.Color(isSepal ? 0x62a828 : 0x163312);
+            const midCol = new THREE.Color(isSepal ? 0x7acc33 : 0x204a19);
+            const tipCol = new THREE.Color(isSepal ? 0x4b8a1f : 0x2d6122);
             const tmp = new THREE.Color();
 
             for (let i = 0; i < pos.count; i++) {
@@ -462,13 +464,19 @@
                 const u = x / (width * 0.5);
                 const v = y / length;
 
-                const taper = Math.sin(Math.pow(v, 0.78) * Math.PI);
-                const serration = 1.0 + Math.sin(v * Math.PI * 7) * 0.09 * (1 - v);
-                x *= taper * serration;
-                pos.setXYZ(i, x, y, Math.abs(u) * 0.028 - Math.pow(v, 2.0) * length * 0.24);
+                const taper = isSepal
+                    ? Math.pow(1.0 - v, 0.75) * 1.15
+                    : Math.sin(Math.pow(v, 0.72) * Math.PI);
+                const serration = isSepal ? 1.0 : 1.0 + Math.sin(v * Math.PI * 11) * 0.085 * (1 - v);
+                x *= Math.max(0.05, taper * serration);
 
-                tmp.copy(stemGreen).lerp(leafGreen, Math.min(1, v * 1.4));
-                if (v > 0.55) tmp.lerp(glossyTip, (v - 0.55) / 0.45);
+                const centerRib = Math.abs(u) * (isSepal ? 0.015 : 0.022);
+                const droop = -Math.pow(v, 2.0) * length * (isSepal ? 0.08 : 0.22);
+                pos.setXYZ(i, x, y, centerRib + droop);
+
+                if (v < 0.45) tmp.copy(baseCol).lerp(midCol, v / 0.45);
+                else tmp.copy(midCol).lerp(tipCol, (v - 0.45) / 0.55);
+
                 colors[i * 3] = tmp.r;
                 colors[i * 3 + 1] = tmp.g;
                 colors[i * 3 + 2] = tmp.b;
@@ -482,28 +490,28 @@
             const parts = [];
             const curve = new THREE.CatmullRomCurve3([
                 new THREE.Vector3(0, 0, 0),
-                new THREE.Vector3(0.016, 0.35, 0.01),
-                new THREE.Vector3(-0.012, 0.72, 0.025),
-                new THREE.Vector3(0.005, 1.05, 0.015)
+                new THREE.Vector3(0.012, 0.35, 0.01),
+                new THREE.Vector3(-0.008, 0.72, 0.02),
+                new THREE.Vector3(0.004, 1.05, 0.015)
             ]);
-            const stemGeo = new THREE.TubeGeometry(curve, 8, 0.016, 5, false);
-            colorizeGeometry(stemGeo, 0x163310, 0x2a5e1d, 0, 1.05);
+            const stemGeo = new THREE.TubeGeometry(curve, 8, 0.019, 6, false);
+            colorizeGeometry(stemGeo, 0x3b6e1d, 0x76c435, 0, 1.05);
             parts.push(stemGeo);
 
-            [0.22, 0.48, 0.76].forEach((t, idx) => {
+            [0.24, 0.50, 0.74].forEach((t, idx) => {
                 const pt = curve.getPoint(t);
-                const thorn = new THREE.ConeGeometry(0.011, 0.044, 4);
+                const thorn = new THREE.ConeGeometry(0.011, 0.04, 4);
                 thorn.rotateZ(-Math.PI * 0.44);
                 thorn.rotateY(idx * 2.1);
                 thorn.translate(pt.x, pt.y, pt.z);
-                colorizeGeometry(thorn, 0x3b1f14, 0x631c18, pt.y - 0.03, pt.y + 0.03);
+                colorizeGeometry(thorn, 0x422416, 0x6b281c, pt.y - 0.03, pt.y + 0.03);
                 parts.push(thorn);
             });
 
             [
-                { t: 0.30, rotY: 0.4, tilt: 0.85, scale: 1.08 },
-                { t: 0.55, rotY: 3.5, tilt: 0.78, scale: 0.96 },
-                { t: 0.78, rotY: 1.9, tilt: 0.68, scale: 0.82 }
+                { t: 0.42, rotY: 0.4, tilt: 0.88, scale: 1.15 },
+                { t: 0.62, rotY: 3.4, tilt: 0.80, scale: 1.08 },
+                { t: 0.78, rotY: 1.85, tilt: 0.74, scale: 0.96 }
             ].forEach(cfg => {
                 const origin = curve.getPoint(cfg.t);
                 const mat = new THREE.Matrix4()
@@ -511,23 +519,23 @@
                     .multiply(new THREE.Matrix4().makeRotationY(cfg.rotY))
                     .multiply(new THREE.Matrix4().makeRotationX(cfg.tilt));
 
-                const stalk = new THREE.CylinderGeometry(0.006, 0.009, 0.23 * cfg.scale, 4);
-                stalk.translate(0, 0.115 * cfg.scale, 0);
-                colorizeGeometry(stalk, 0x1b3f14, 0x2d6622, 0, 0.23 * cfg.scale);
+                const stalk = new THREE.CylinderGeometry(0.006, 0.009, 0.22 * cfg.scale, 4);
+                stalk.translate(0, 0.11 * cfg.scale, 0);
+                colorizeGeometry(stalk, 0x3e6b21, 0x5c8f32, 0, 0.22 * cfg.scale);
                 stalk.applyMatrix4(mat);
                 parts.push(stalk);
 
-                const mainLeaf = createLeafletGeo(0.25 * cfg.scale, 0.145 * cfg.scale);
-                mainLeaf.rotateX(0.25);
-                mainLeaf.translate(0, 0.21 * cfg.scale, 0);
+                const mainLeaf = createLeafletGeo(0.28 * cfg.scale, 0.19 * cfg.scale, false);
+                mainLeaf.rotateX(0.28);
+                mainLeaf.translate(0, 0.20 * cfg.scale, 0);
                 mainLeaf.applyMatrix4(mat);
                 parts.push(mainLeaf);
 
                 [-1, 1].forEach(side => {
-                    const sideLeaf = createLeafletGeo(0.19 * cfg.scale, 0.115 * cfg.scale);
-                    sideLeaf.rotateZ(side * -1.05);
-                    sideLeaf.rotateX(0.35);
-                    sideLeaf.translate(side * 0.02 * cfg.scale, 0.125 * cfg.scale, 0);
+                    const sideLeaf = createLeafletGeo(0.21 * cfg.scale, 0.145 * cfg.scale, false);
+                    sideLeaf.rotateZ(side * -1.08);
+                    sideLeaf.rotateX(0.36);
+                    sideLeaf.translate(side * 0.02 * cfg.scale, 0.115 * cfg.scale, 0);
                     sideLeaf.applyMatrix4(mat);
                     parts.push(sideLeaf);
                 });
@@ -540,35 +548,39 @@
             const parts = [];
             const headY = 1.05;
 
-            const receptacle = new THREE.SphereGeometry(0.044, 7, 5);
-            receptacle.scale(1, 0.85, 1);
-            receptacle.translate(0.005, headY, 0.015);
-            colorizeGeometry(receptacle, 0x1a3d13, 0x2f6b22, headY - 0.04, headY + 0.04);
+            const receptacle = new THREE.SphereGeometry(0.056, 8, 6);
+            receptacle.scale(1.0, 1.15, 1.0);
+            receptacle.translate(0.004, headY + 0.015, 0.015);
+            colorizeGeometry(receptacle, 0x5aa322, 0x7ecc35, headY - 0.05, headY + 0.07);
             parts.push(receptacle);
 
             for (let s = 0; s < 5; s++) {
-                const sepal = createLeafletGeo(0.14, 0.044);
-                sepal.rotateX(1.38);
-                sepal.rotateY((s / 5) * Math.PI * 2);
-                sepal.translate(0.005, headY + 0.01, 0.015);
+                const sepal = createLeafletGeo(0.20, 0.068, true);
+                sepal.rotateX(0.38);
+                sepal.rotateY((s / 5) * Math.PI * 2 + 0.2);
+                sepal.translate(0.004, headY + 0.01, 0.015);
                 parts.push(sepal);
             }
 
-            const totalPetals = 24;
+            const totalPetals = 20;
             const goldenAngle = 2.39996;
             for (let i = 0; i < totalPetals; i++) {
                 const p = i / (totalPetals - 1);
-                const petal = createRealisticRosePetal(
-                    0.085 + Math.pow(p, 0.85) * 0.21,
-                    0.145 + Math.pow(p, 0.8) * 0.135,
-                    0.036 + Math.sin(p * Math.PI) * 0.028,
-                    0.006 + Math.pow(p, 1.65) * 0.085,
-                    0.002 + p * 0.009
-                );
-                petal.rotateX(0.08 + Math.pow(p, 0.92) * 1.02);
-                petal.translate(0, 0, 0.006 + Math.pow(p, 0.9) * 0.068);
+                const isOuter = p > 0.62;
+                const width = 0.12 + Math.pow(p, 0.78) * 0.17;
+                const height = 0.23 + p * 0.055;
+                const cupDepth = 0.048 + Math.sin(p * Math.PI) * 0.022;
+                const curlOut = isOuter ? (0.045 + (p - 0.62) * 0.19) : (0.008 + p * 0.022);
+                const ruffleAmt = 0.004 + p * 0.009;
+
+                const petal = createRealisticRosePetal(width, height, cupDepth, curlOut, ruffleAmt, isOuter);
+
+                const tiltOut = isOuter ? (0.32 + (p - 0.62) * 0.72) : (0.06 + p * 0.28);
+                const radius = 0.012 + Math.pow(p, 0.85) * 0.062;
+                petal.rotateX(tiltOut);
+                petal.translate(0, 0, radius);
                 petal.rotateY(i * goldenAngle);
-                petal.translate(0.005, headY + 0.014 + (1 - p) * 0.026, 0.015);
+                petal.translate(0.004, headY + 0.032 + (1 - p) * 0.012, 0.015);
                 parts.push(petal);
             }
             return mergeGeometries(parts);
@@ -578,34 +590,35 @@
             const parts = [];
             const headY = 1.05;
 
-            const receptacle = new THREE.SphereGeometry(0.038, 7, 5);
-            receptacle.scale(1, 1.2, 1);
-            receptacle.translate(0.005, headY, 0.015);
-            colorizeGeometry(receptacle, 0x193b12, 0x2f6922, headY - 0.04, headY + 0.04);
+            const receptacle = new THREE.SphereGeometry(0.046, 8, 6);
+            receptacle.scale(1.0, 1.25, 1.0);
+            receptacle.translate(0.004, headY + 0.015, 0.015);
+            colorizeGeometry(receptacle, 0x5aa322, 0x7ecc35, headY - 0.04, headY + 0.06);
             parts.push(receptacle);
+
+            for (let s = 0; s < 5; s++) {
+                const sepal = createLeafletGeo(0.21, 0.056, true);
+                sepal.rotateX(0.20);
+                sepal.rotateY((s / 5) * Math.PI * 2 + 0.3);
+                sepal.translate(0.004, headY + 0.01, 0.015);
+                parts.push(sepal);
+            }
 
             for (let i = 0; i < 8; i++) {
                 const p = i / 7;
                 const petal = createRealisticRosePetal(
-                    0.095 + p * 0.045,
-                    0.175 + p * 0.03,
-                    0.048,
-                    0.005 + p * 0.012,
-                    0.003
+                    0.11 + p * 0.055,
+                    0.22 + p * 0.03,
+                    0.052,
+                    0.008 + p * 0.018,
+                    0.003,
+                    false
                 );
-                petal.rotateX(-0.11 + p * 0.19);
-                petal.translate(0, 0, 0.009 + p * 0.016);
+                petal.rotateX(-0.08 + p * 0.22);
+                petal.translate(0, 0, 0.01 + p * 0.022);
                 petal.rotateY(i * 2.38);
-                petal.translate(0.005, headY + 0.02, 0.015);
+                petal.translate(0.004, headY + 0.03, 0.015);
                 parts.push(petal);
-            }
-
-            for (let s = 0; s < 5; s++) {
-                const sepal = createLeafletGeo(0.185, 0.038);
-                sepal.rotateX(0.24);
-                sepal.rotateY((s / 5) * Math.PI * 2 + 0.3);
-                sepal.translate(0.005, headY + 0.01, 0.015);
-                parts.push(sepal);
             }
             return mergeGeometries(parts);
         }
@@ -818,7 +831,7 @@
 
         // --- 9. DRIFTING RED ROSE PETALS ---
         const PETAL_COUNT = 140;
-        const driftingPetalGeo = createRealisticRosePetal(0.08, 0.095, 0.022, 0.018, 0.004);
+        const driftingPetalGeo = createRealisticRosePetal(0.08, 0.095, 0.022, 0.018, 0.004, true);
         const driftingPetalMat = new THREE.MeshBasicMaterial({
             vertexColors: true,
             side: THREE.DoubleSide
@@ -886,7 +899,8 @@
             const grassTransforms = [];
             const flowerBuckets = [[], [], [], [], [], [], [], []];
 
-            for (let i = 0; i < 64; i++) {
+            // 135 Red Rose & Rosebud Plants per chunk
+            for (let i = 0; i < 135; i++) {
                 const rx = startX + pseudoRandom(cx * 100 + i, cz) * CHUNK_SIZE;
                 const rz = startZ + pseudoRandom(cx, cz * 100 + i) * CHUNK_SIZE;
                 if (Math.abs(rx) > 52 && pseudoRandom(rx, rz) > 0.35) continue;
@@ -1099,7 +1113,6 @@
                 const wz = camera.position.z + localZ;
                 const wy = getTerrainHeight(wx, wz) + b.baseH + Math.sin(t * 2.4) * 0.35;
 
-                // Heading direction along flight tangent
                 const vx = -Math.sin(t) * b.radius + 0.45;
                 const vz = Math.cos(t * 1.15) * b.radius * 1.15;
                 const heading = Math.atan2(vx, vz);
