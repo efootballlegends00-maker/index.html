@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -21,6 +22,21 @@
             background-color: #2b0612;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
+
+        /* --- CINEMATIC LETTERBOX BARS --- */
+        .letterbox {
+            position: fixed;
+            left: 0;
+            right: 0;
+            height: 28px;
+            background: rgba(8, 2, 6, 0.72);
+            z-index: 40;
+            pointer-events: none;
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+        }
+        #lb-top { top: 0; border-bottom: 1px solid rgba(255, 220, 230, 0.12); }
+        #lb-bottom { bottom: 0; border-top: 1px solid rgba(255, 220, 230, 0.12); }
 
         /* --- 60 FPS ROSE TUNNEL INTRO PAGE --- */
         #intro-screen {
@@ -50,7 +66,7 @@
         #intro-vignette {
             position: absolute;
             inset: 0;
-            background: radial-gradient(circle at center, rgba(60, 4, 22, 0.15) 0%, rgba(28, 2, 10, 0.58) 100%);
+            background: radial-gradient(circle at center, rgba(60, 4, 22, 0.15) 0%, rgba(28, 2, 10, 0.62) 100%);
             pointer-events: none;
         }
         #intro-content {
@@ -58,12 +74,12 @@
             z-index: 2;
             padding: 28px 30px 30px;
             max-width: 340px;
-            background: rgba(45, 4, 18, 0.42);
+            background: rgba(45, 4, 18, 0.45);
             border-radius: 22px;
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 215, 225, 0.4);
-            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 215, 225, 0.42);
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
         }
         #intro-title {
             font-family: 'Great Vibes', cursive;
@@ -96,63 +112,200 @@
             transform: scale(0.95);
         }
 
-        /* --- MUSIC TOGGLE --- */
-        #music-toggle {
+        /* --- CHARACTER SELECT SCREEN (SHOWN AFTER START) --- */
+        #char-select {
             position: fixed;
-            top: 14px;
-            right: 14px;
-            z-index: 60;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            border: 1px solid rgba(255, 255, 255, 0.35);
-            background: rgba(15, 28, 42, 0.5);
-            color: #fff;
-            font-size: 1.05rem;
+            inset: 0;
+            z-index: 9000;
+            background: radial-gradient(circle at center, rgba(48, 8, 22, 0.82), rgba(14, 2, 8, 0.94));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             display: none;
             align-items: center;
             justify-content: center;
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
+            padding: 20px;
+            opacity: 0;
+            transition: opacity 0.65s ease;
+        }
+        #char-select.visible {
+            display: flex;
+            opacity: 1;
+        }
+        .select-card {
+            max-width: 390px;
+            width: 100%;
+            text-align: center;
+            padding: 26px 22px 24px;
+            border-radius: 24px;
+            background: rgba(38, 6, 18, 0.72);
+            border: 1px solid rgba(255, 215, 225, 0.38);
+            box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+        }
+        .select-card h2 {
+            font-family: 'Great Vibes', cursive;
+            font-size: 2.35rem;
+            color: #fff5e1;
+            margin: 0 0 6px 0;
+        }
+        .select-card p {
+            margin: 0 0 20px 0;
+            font-size: 0.82rem;
+            color: #f6d5de;
+            line-height: 1.4;
+        }
+        .char-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        .char-option {
+            padding: 18px 12px;
+            border-radius: 18px;
+            border: 1.5px solid rgba(255, 220, 230, 0.38);
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(140, 12, 48, 0.25));
+            color: #fff;
             cursor: pointer;
+            transition: transform 0.18s ease, border-color 0.18s ease;
+        }
+        .char-option:active {
+            transform: scale(0.95);
+            border-color: #ff9ab8;
+        }
+        .char-avatar {
+            width: 58px;
+            height: 58px;
+            margin: 0 auto 10px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.7rem;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        }
+        .avatar-kuldeep {
+            background: linear-gradient(135deg, #27272a, #09090b);
+            border: 2px solid #d4d4d8;
+        }
+        .avatar-tahreem {
+            background: linear-gradient(135deg, #be123c, #4c0519);
+            border: 2px solid #fbcfe8;
+        }
+        .char-name {
+            font-weight: 700;
+            font-size: 1.05rem;
+            margin-bottom: 3px;
+            color: #fff5e1;
+        }
+        .char-desc {
+            font-size: 0.72rem;
+            color: #f8d4e0;
+        }
+
+        /* --- MUSIC TOGGLE & LOCATION BUTTON --- */
+        #top-right-controls {
+            position: fixed;
+            top: 38px;
+            right: 14px;
+            z-index: 60;
+            display: none;
+            gap: 10px;
+            align-items: center;
+        }
+        .icon-btn {
+            height: 40px;
+            min-width: 40px;
+            padding: 0 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.38);
+            background: rgba(18, 10, 20, 0.56);
+            color: #fff;
+            font-size: 0.92rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+        #loc-btn {
+            border-color: rgba(255, 190, 210, 0.7);
+            color: #ffe4ec;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+        #loc-btn.pulse {
+            animation: locPulse 1.8s infinite;
+        }
+        @keyframes locPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 105, 155, 0.55); }
+            50% { box-shadow: 0 0 0 8px rgba(255, 105, 155, 0); }
         }
 
         /* --- 3D GARDEN HUD --- */
         #ui {
             position: absolute;
-            top: 14px;
+            top: 38px;
             left: 14px;
+            z-index: 55;
+            display: none;
             color: #ffffff;
-            background: rgba(15, 28, 42, 0.5);
+            background: rgba(18, 10, 20, 0.52);
             padding: 10px 14px;
             border-radius: 12px;
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
             pointer-events: none;
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            max-width: 265px;
+            border: 1px solid rgba(255, 225, 232, 0.28);
+            max-width: 245px;
         }
         #ui h1 {
             margin: 0 0 3px 0;
-            font-size: 0.96rem;
+            font-size: 0.92rem;
             font-weight: 600;
             color: #ffe3e8;
         }
         #ui p {
             margin: 2px 0;
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             color: #f4f8ff;
         }
+
+        /* --- FLOATING LOCATION INDICATOR OVER THE SITTING SPOT --- */
+        #spot-pin {
+            position: fixed;
+            z-index: 50;
+            pointer-events: none;
+            display: none;
+            transform: translate(-50%, -100%);
+            text-align: center;
+        }
+        #spot-pin .pin-badge {
+            background: rgba(40, 6, 18, 0.78);
+            border: 1px solid rgba(255, 195, 215, 0.75);
+            color: #fff5e1;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            white-space: nowrap;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        }
+
         #joy-base {
             position: absolute;
             width: 106px;
             height: 106px;
             border-radius: 50%;
-            background: rgba(255, 255, 255, 0.18);
-            border: 2px solid rgba(255, 255, 255, 0.45);
+            background: rgba(255, 255, 255, 0.16);
+            border: 2px solid rgba(255, 220, 230, 0.5);
             transform: translate(-50%, -50%);
             display: none;
             pointer-events: none;
+            z-index: 50;
         }
         #joy-knob {
             position: absolute;
@@ -161,12 +314,16 @@
             width: 40px;
             height: 40px;
             border-radius: 50%;
-            background: rgba(255, 210, 218, 0.88);
+            background: rgba(255, 210, 222, 0.9);
             transform: translate(-50%, -50%);
         }
     </style>
 </head>
 <body>
+    <!-- CINEMATIC LETTERBOX -->
+    <div class="letterbox" id="lb-top"></div>
+    <div class="letterbox" id="lb-bottom"></div>
+
     <!-- INTRO PAGE (60 FPS procedural pink-rose tunnel) -->
     <div id="intro-screen">
         <canvas id="intro-canvas"></canvas>
@@ -178,15 +335,46 @@
         </div>
     </div>
 
+    <!-- CHARACTER SELECT (After Start Page) -->
+    <div id="char-select">
+        <div class="select-card">
+            <h2>Choose Who Walks First</h2>
+            <p>The other will walk right beside you through the roses.</p>
+            <div class="char-grid">
+                <button class="char-option" data-char="kuldeep">
+                    <div class="char-avatar avatar-kuldeep">👨🏽</div>
+                    <div class="char-name">Kuldeep</div>
+                    <div class="char-desc">Curly hair • Black zip jacket</div>
+                </button>
+                <button class="char-option" data-char="tahreem">
+                    <div class="char-avatar avatar-tahreem">👩🏻</div>
+                    <div class="char-name">Tahreem</div>
+                    <div class="char-desc">Long straight hair • Light eyes</div>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- BACKGROUND MUSIC (must be named song.mp3 in same folder) -->
     <audio id="bg-music" src="song.mp3" loop preload="auto"></audio>
-    <button id="music-toggle" aria-label="Toggle music">🔊</button>
+
+    <div id="top-right-controls">
+        <button id="loc-btn" class="icon-btn pulse" aria-label="Find sitting couple">
+            <span>📍</span><span id="loc-dist">Find Us</span>
+        </button>
+        <button id="music-toggle" class="icon-btn" aria-label="Toggle music">🔊</button>
+    </div>
 
     <!-- 3D GARDEN HUD -->
     <div id="ui">
         <h1>Tahreem's Eternal Rose Garden</h1>
-        <p><b>Left thumb:</b> Drag to walk</p>
-        <p><b>Right thumb:</b> Drag to look around</p>
+        <p><b>Left thumb:</b> Walk slowly</p>
+        <p><b>Right thumb:</b> Orbit camera</p>
+    </div>
+
+    <!-- FLOATING PIN OVER SITTING SPOT -->
+    <div id="spot-pin">
+        <div class="pin-badge">📍 Kuldeep &amp; Tahreem</div>
     </div>
 
     <div id="joy-base">
@@ -202,6 +390,7 @@
         const introCanvas = document.getElementById('intro-canvas');
         const introCtx = introCanvas.getContext('2d');
         let introActive = true;
+        let gameStarted = false;
 
         function resizeIntro() {
             introCanvas.width = Math.floor(window.innerWidth * Math.min(window.devicePixelRatio || 1, 1.5));
@@ -278,9 +467,9 @@
                 x: (Math.random() - 0.5) * 2.6,
                 y: (Math.random() - 0.5) * 2.6,
                 z: Math.random() * 1.0,
-                speed: 0.14 + Math.random() * 0.08,
+                speed: 0.11 + Math.random() * 0.06,
                 rot: Math.random() * Math.PI * 2,
-                rotSpeed: (Math.random() - 0.5) * 0.45,
+                rotSpeed: (Math.random() - 0.5) * 0.35,
                 size: 0.32 + Math.random() * 0.28
             });
         }
@@ -335,16 +524,21 @@
         requestAnimationFrame(renderIntro);
 
         // ============================================================
-        // PART B: START BUTTON & BACKGROUND MUSIC
+        // PART B: START BUTTON, MUSIC & CHARACTER SELECT
         // ============================================================
         const introScreen = document.getElementById('intro-screen');
+        const charSelect = document.getElementById('char-select');
         const startBtn = document.getElementById('start-btn');
         const bgMusic = document.getElementById('bg-music');
+        const topRightControls = document.getElementById('top-right-controls');
         const musicToggle = document.getElementById('music-toggle');
+        const locBtn = document.getElementById('loc-btn');
+        const locDistEl = document.getElementById('loc-dist');
+        const uiHud = document.getElementById('ui');
+        const spotPin = document.getElementById('spot-pin');
 
         startBtn.addEventListener('click', () => {
             introScreen.classList.add('hidden');
-            musicToggle.style.display = 'flex';
             bgMusic.volume = 0.65;
             bgMusic.load();
             const playPromise = bgMusic.play();
@@ -353,9 +547,9 @@
                     console.warn('Audio playback prevented or file missing:', err);
                 });
             }
-            setTimeout(() => {
-                introActive = false;
-            }, 1150);
+            charSelect.style.display = 'flex';
+            requestAnimationFrame(() => charSelect.classList.add('visible'));
+            setTimeout(() => { introActive = false; }, 1150);
         });
 
         musicToggle.addEventListener('click', () => {
@@ -369,14 +563,13 @@
         });
 
         // ============================================================
-        // PART C: 3D ETERNAL ROSE GARDEN (60 FPS, ALL BUGS FIXED)
+        // PART C: 3D ETERNAL ROSE GARDEN (CINEMATIC GOLDEN HOUR, 60 FPS)
         // ============================================================
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x87cefa);
-        scene.fog = new THREE.FogExp2(0xc4e6fb, 0.0115);
+        scene.background = new THREE.Color(0x9bcff5);
+        scene.fog = new THREE.FogExp2(0xe6d6d0, 0.0125);
 
-        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 220);
-        camera.position.set(0, 1.8, 0);
+        const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 220);
 
         const renderer = new THREE.WebGLRenderer({
             antialias: false,
@@ -388,12 +581,17 @@
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
         document.body.appendChild(renderer.domElement);
 
-        const hemiLight = new THREE.HemisphereLight(0xd8f2ff, 0x28541b, 1.08);
+        // Warm cinematic lighting
+        const hemiLight = new THREE.HemisphereLight(0xffe9d4, 0x284d1b, 1.15);
         scene.add(hemiLight);
 
-        const sunLight = new THREE.DirectionalLight(0xfff4de, 1.3);
-        sunLight.position.set(18, 36, -120);
+        const sunLight = new THREE.DirectionalLight(0xffdfb0, 1.45);
+        sunLight.position.set(16, 26, -120);
         scene.add(sunLight);
+
+        const rimLight = new THREE.DirectionalLight(0xffa8c2, 0.45);
+        rimLight.position.set(-14, 12, 40);
+        scene.add(rimLight);
 
         // Sky dome, rising sun, and clouds
         function createSkyTexture() {
@@ -402,11 +600,11 @@
             c.height = 128;
             const ctx = c.getContext('2d');
             const grad = ctx.createLinearGradient(0, 0, 0, 128);
-            grad.addColorStop(0.0, '#1e78d6');
-            grad.addColorStop(0.38, '#63b8ff');
-            grad.addColorStop(0.52, '#bce6ff');
-            grad.addColorStop(0.58, '#fff1d6');
-            grad.addColorStop(1.0, '#fff1d6');
+            grad.addColorStop(0.0, '#1c63b8');
+            grad.addColorStop(0.32, '#5ba6e8');
+            grad.addColorStop(0.50, '#f4c7bc');
+            grad.addColorStop(0.58, '#ffe7c4');
+            grad.addColorStop(1.0, '#ffe7c4');
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, 128, 128);
             return new THREE.CanvasTexture(c);
@@ -420,21 +618,21 @@
 
         const sunGroup = new THREE.Group();
         const sunDisc = new THREE.Mesh(
-            new THREE.CircleGeometry(13, 20),
-            new THREE.MeshBasicMaterial({ color: 0xfff8dc, fog: false })
+            new THREE.CircleGeometry(14, 20),
+            new THREE.MeshBasicMaterial({ color: 0xfff5d6, fog: false })
         );
         const sunHalo = new THREE.Mesh(
-            new THREE.CircleGeometry(30, 20),
-            new THREE.MeshBasicMaterial({ color: 0xffe299, transparent: true, opacity: 0.35, fog: false })
+            new THREE.CircleGeometry(34, 20),
+            new THREE.MeshBasicMaterial({ color: 0xffcfa0, transparent: true, opacity: 0.36, fog: false })
         );
         sunHalo.position.z = -0.2;
         sunGroup.add(sunDisc);
         sunGroup.add(sunHalo);
-        sunGroup.position.set(0, 22, -165);
+        sunGroup.position.set(0, 18, -165);
         scene.add(sunGroup);
 
         const cloudContainer = new THREE.Group();
-        const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, fog: false });
+        const cloudMat = new THREE.MeshBasicMaterial({ color: 0xfff3eb, transparent: true, opacity: 0.88, fog: false });
         const puffGeo = new THREE.DodecahedronGeometry(1, 0);
         const clouds = [];
 
@@ -453,7 +651,7 @@
             const cz = ((i * 97) % 220) - 110;
             c.position.set(cx, cy, cz);
             cloudContainer.add(c);
-            clouds.push({ mesh: c, ox: cx, speed: 0.9 + (i % 4) * 0.4 });
+            clouds.push({ mesh: c, ox: cx, speed: 0.65 + (i % 4) * 0.3 });
         }
         scene.add(cloudContainer);
 
@@ -475,7 +673,6 @@
             canvas.width = 256;
             canvas.height = 256;
             const ctx = canvas.getContext('2d');
-
             ctx.fillStyle = '#3b7327';
             ctx.fillRect(0, 0, 256, 256);
 
@@ -488,7 +685,6 @@
                 ctx.arc(x, y, r, 0, Math.PI * 2);
                 ctx.fill();
             }
-
             for (let i = 0; i < 2400; i++) {
                 const x = Math.random() * 256;
                 const y = Math.random() * 256;
@@ -500,7 +696,6 @@
                 ctx.lineTo(x + (Math.random() - 0.5) * 3, y - h);
                 ctx.stroke();
             }
-
             const tex = new THREE.CanvasTexture(canvas);
             tex.wrapS = THREE.RepeatWrapping;
             tex.wrapT = THREE.RepeatWrapping;
@@ -519,7 +714,6 @@
             canvas.width = 768;
             canvas.height = 384;
             const ctx = canvas.getContext('2d');
-
             const woodGrad = ctx.createLinearGradient(0, 0, 0, 384);
             woodGrad.addColorStop(0, '#4a2917');
             woodGrad.addColorStop(0.5, '#331b0e');
@@ -535,7 +729,6 @@
                 ctx.bezierCurveTo(240, y + 5, 520, y - 5, 768, y);
                 ctx.stroke();
             }
-
             ctx.strokeStyle = '#f2d294';
             ctx.lineWidth = 5;
             ctx.strokeRect(18, 18, 732, 348);
@@ -552,13 +745,11 @@
             ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
             ctx.shadowBlur = 8;
             ctx.shadowOffsetY = 3;
-
             ctx.fillStyle = '#fff6e3';
             ctx.font = 'italic 58px "Great Vibes", "Brush Script MT", "Apple Chancery", cursive';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText("Tahreem's Eternal Rose Garden", 384, 176);
-
             ctx.fillStyle = '#f8d7a6';
             ctx.font = 'italic 50px "Great Vibes", "Brush Script MT", "Apple Chancery", cursive';
             ctx.fillText("by Kuldeep", 384, 260);
@@ -567,7 +758,6 @@
             ctx.fillStyle = '#f2d294';
             ctx.font = '20px serif';
             ctx.fillText('— ✦ —', 384, 326);
-
             return new THREE.CanvasTexture(canvas);
         }
 
@@ -594,31 +784,306 @@
         function spawnGardenStakeSign(x, z, facingYaw) {
             const signGroup = new THREE.Group();
             const groundY = getTerrainHeight(x, z);
-
             const post = new THREE.Mesh(stakePostGeo, signWoodMat);
             post.position.y = 0.68;
             signGroup.add(post);
-
             const tip = new THREE.Mesh(stakeTipGeo, signWoodMat);
             tip.position.y = 0.04;
             signGroup.add(tip);
-
             const board = new THREE.Mesh(plaqueBoardGeo, plaqueMaterials);
             board.position.set(0, 1.15, 0.035);
             board.rotation.x = -0.12;
             signGroup.add(board);
-
             signGroup.position.set(x, groundY - 0.03, z);
             signGroup.rotation.y = facingYaw;
             scene.add(signGroup);
             activeSigns.push(signGroup);
-
-            if (activeSigns.length > 18) {
-                scene.remove(activeSigns.shift());
-            }
+            if (activeSigns.length > 18) scene.remove(activeSigns.shift());
         }
 
-        // Geometry merger & vertex color helpers
+        // ============================================================
+        // PART D: CUSTOM 3D CHARACTERS (KULDEEP & TAHREEM) + NAME TAGS
+        // ============================================================
+        function createNameTagSprite(name, bgHex) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 72;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = bgHex;
+            ctx.beginPath();
+            ctx.roundRect(14, 10, 228, 52, 26);
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(255, 232, 240, 0.85)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.fillStyle = '#fff9f0';
+            ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(name, 128, 36);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(0.95, 0.27, 1);
+            return sprite;
+        }
+
+        function createCharacter(type, isSitting) {
+            const root = new THREE.Group();
+            const isKuldeep = type === 'kuldeep';
+
+            const skinColor = isKuldeep ? 0xd9a882 : 0xefd0b8;
+            const skinMat = new THREE.MeshLambertMaterial({ color: skinColor });
+            const hairMat = new THREE.MeshLambertMaterial({ color: isKuldeep ? 0x181312 : 0x161110 });
+            const topColor = isKuldeep ? 0x18181b : 0x5c0c24;
+            const topMat = new THREE.MeshLambertMaterial({ color: topColor });
+            const pantsMat = new THREE.MeshLambertMaterial({ color: isKuldeep ? 0x111317 : 0x221b22 });
+            const shoeMat = new THREE.MeshLambertMaterial({ color: 0x1b191a });
+            const hennaMat = new THREE.MeshLambertMaterial({ color: 0x451226 });
+
+            const bodyGroup = new THREE.Group();
+            root.add(bodyGroup);
+
+            // Legs
+            const leftLeg = new THREE.Group();
+            const rightLeg = new THREE.Group();
+            const legGeo = new THREE.CylinderGeometry(0.085, 0.068, 0.62, 8);
+            const shoeGeo = new THREE.BoxGeometry(0.13, 0.075, 0.21);
+
+            [leftLeg, rightLeg].forEach((leg, i) => {
+                const legMesh = new THREE.Mesh(legGeo, pantsMat);
+                legMesh.position.y = -0.31;
+                leg.add(legMesh);
+                const shoe = new THREE.Mesh(shoeGeo, shoeMat);
+                shoe.position.set(0, -0.62, 0.045);
+                leg.add(shoe);
+                leg.position.set(i === 0 ? -0.105 : 0.105, isSitting ? 0.20 : 0.64, 0);
+                if (isSitting) {
+                    leg.rotation.x = -Math.PI * 0.48;
+                    leg.rotation.y = i === 0 ? 0.16 : -0.16;
+                }
+                bodyGroup.add(leg);
+            });
+
+            // Torso (Black zip-up fleece jacket for Kuldeep, warm crimson-berry top for Tahreem)
+            const torsoY = isSitting ? 0.48 : 0.94;
+            const torso = new THREE.Mesh(
+                new THREE.CylinderGeometry(isKuldeep ? 0.21 : 0.175, isKuldeep ? 0.19 : 0.20, 0.58, 10),
+                topMat
+            );
+            torso.position.y = torsoY;
+            bodyGroup.add(torso);
+
+            if (isKuldeep) {
+                // High collar + silver zipper pull
+                const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.16, 0.12, 10), topMat);
+                collar.position.y = torsoY + 0.30;
+                bodyGroup.add(collar);
+                const zipper = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.018, 0.46, 0.02),
+                    new THREE.MeshBasicMaterial({ color: 0xd4d4d8 })
+                );
+                zipper.position.set(0, torsoY + 0.02, 0.195);
+                bodyGroup.add(zipper);
+            }
+
+            // Arms
+            const leftArm = new THREE.Group();
+            const rightArm = new THREE.Group();
+            const armGeo = new THREE.CylinderGeometry(0.058, 0.048, 0.48, 7);
+            const handGeo = new THREE.SphereGeometry(0.052, 7, 6);
+
+            [leftArm, rightArm].forEach((arm, i) => {
+                const armMesh = new THREE.Mesh(armGeo, topMat);
+                armMesh.position.y = -0.22;
+                arm.add(armMesh);
+                const hand = new THREE.Mesh(handGeo, isKuldeep ? skinMat : hennaMat);
+                hand.position.y = -0.46;
+                arm.add(hand);
+                arm.position.set(i === 0 ? -(isKuldeep ? 0.24 : 0.21) : (isKuldeep ? 0.24 : 0.21), torsoY + 0.22, 0);
+                if (isSitting) {
+                    arm.rotation.x = -0.45;
+                    arm.rotation.z = i === 0 ? 0.2 : -0.2;
+                }
+                bodyGroup.add(arm);
+            });
+
+            // Head & Neck
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.075, 0.12, 8), skinMat);
+            neck.position.y = torsoY + 0.33;
+            bodyGroup.add(neck);
+
+            const head = new THREE.Group();
+            head.position.y = torsoY + 0.52;
+            const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.20, 14, 12), skinMat);
+            headSphere.scale.set(0.95, 1.05, 0.96);
+            head.add(headSphere);
+
+            // Eyes (Warm dark brown for Kuldeep, light blue-grey for Tahreem)
+            const eyeColor = isKuldeep ? 0x2b1810 : 0x7a969e;
+            const eyeGeo = new THREE.SphereGeometry(0.025, 8, 8);
+            const eyeMat = new THREE.MeshBasicMaterial({ color: eyeColor });
+            [-0.07, 0.07].forEach(ex => {
+                const eye = new THREE.Mesh(eyeGeo, eyeMat);
+                eye.position.set(ex, 0.02, 0.175);
+                head.add(eye);
+                const brow = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.065, 0.016, 0.015),
+                    hairMat
+                );
+                brow.position.set(ex, 0.065, 0.178);
+                head.add(brow);
+            });
+
+            // Lips
+            const lipMat = new THREE.MeshBasicMaterial({ color: isKuldeep ? 0xb56d65 : 0xa34f56 });
+            const lips = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.018), lipMat);
+            lips.position.set(0, -0.07, 0.182);
+            head.add(lips);
+
+            if (isKuldeep) {
+                // Voluminous Curly Hair
+                const curlGeo = new THREE.SphereGeometry(0.068, 7, 6);
+                for (let c = 0; c < 30; c++) {
+                    const phi = Math.acos(1 - (c / 29) * 0.62);
+                    const theta = c * 2.39996;
+                    const curl = new THREE.Mesh(curlGeo, hairMat);
+                    const r = 0.205 + (c % 3) * 0.018;
+                    curl.position.set(
+                        r * Math.sin(phi) * Math.cos(theta),
+                        0.045 + r * Math.cos(phi) * 0.92,
+                        r * Math.sin(phi) * Math.sin(theta) - 0.03
+                    );
+                    if (curl.position.z > 0.09 && curl.position.y < 0.08) continue;
+                    head.add(curl);
+                }
+            } else {
+                // Long Straight Flowing Hair
+                const crown = new THREE.Mesh(new THREE.SphereGeometry(0.212, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+                crown.position.set(0, 0.015, -0.01);
+                head.add(crown);
+
+                const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.68, 0.14), hairMat);
+                backHair.position.set(0, -0.25, -0.14);
+                head.add(backHair);
+
+                [-0.175, 0.175].forEach(sx => {
+                    const sideHair = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.56, 0.15), hairMat);
+                    sideHair.position.set(sx, -0.19, 0.01);
+                    head.add(sideHair);
+                });
+            }
+
+            bodyGroup.add(head);
+
+            // Floating Name Tag
+            const tag = createNameTagSprite(
+                isKuldeep ? 'Kuldeep' : 'Tahreem',
+                isKuldeep ? 'rgba(20, 20, 26, 0.80)' : 'rgba(130, 18, 54, 0.82)'
+            );
+            tag.position.set(0, (isSitting ? 1.38 : 1.92), 0);
+            root.add(tag);
+
+            return {
+                root,
+                leftLeg,
+                rightLeg,
+                leftArm,
+                rightArm,
+                head,
+                bodyGroup
+            };
+        }
+
+        // Walkable couple (player + auto-following companion)
+        const kuldeepWalk = createCharacter('kuldeep', false);
+        const tahreemWalk = createCharacter('tahreem', false);
+        kuldeepWalk.root.visible = false;
+        tahreemWalk.root.visible = false;
+        scene.add(kuldeepWalk.root);
+        scene.add(tahreemWalk.root);
+
+        let playerChar = kuldeepWalk;
+        let companionChar = tahreemWalk;
+        const playerPos = new THREE.Vector3(0, getTerrainHeight(0, 0), 0);
+        const companionPos = new THREE.Vector3(0.95, getTerrainHeight(0.95, 0.6), 0.6);
+
+        // Sitting couple in the sunlit flower field
+        const SIT_SPOT = new THREE.Vector3(0, 0, -28);
+        SIT_SPOT.y = getTerrainHeight(SIT_SPOT.x, SIT_SPOT.z);
+
+        const sittingGroup = new THREE.Group();
+        sittingGroup.position.copy(SIT_SPOT);
+
+        const blanket = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.55, 1.6, 0.05, 20),
+            new THREE.MeshLambertMaterial({ color: 0xfff0e6 })
+        );
+        blanket.position.y = 0.025;
+        sittingGroup.add(blanket);
+
+        const kuldeepSit = createCharacter('kuldeep', true);
+        kuldeepSit.root.position.set(-0.38, 0.02, 0);
+        kuldeepSit.root.rotation.y = 0.28;
+        sittingGroup.add(kuldeepSit.root);
+
+        const tahreemSit = createCharacter('tahreem', true);
+        tahreemSit.root.position.set(0.38, 0.02, 0.05);
+        tahreemSit.root.rotation.y = -0.32;
+        sittingGroup.add(tahreemSit.root);
+
+        scene.add(sittingGroup);
+
+        // Soft glowing beacon ring above the sitting couple
+        const beaconRing = new THREE.Mesh(
+            new THREE.RingGeometry(1.5, 1.75, 24),
+            new THREE.MeshBasicMaterial({ color: 0xff8fb4, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+        );
+        beaconRing.rotation.x = -Math.PI / 2;
+        beaconRing.position.set(SIT_SPOT.x, SIT_SPOT.y + 0.08, SIT_SPOT.z);
+        scene.add(beaconRing);
+
+        // Character selection click handler
+        document.querySelectorAll('.char-option').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const choice = btn.dataset.char;
+                if (choice === 'kuldeep') {
+                    playerChar = kuldeepWalk;
+                    companionChar = tahreemWalk;
+                } else {
+                    playerChar = tahreemWalk;
+                    companionChar = kuldeepWalk;
+                }
+                playerChar.root.visible = true;
+                companionChar.root.visible = true;
+                playerChar.root.position.copy(playerPos);
+                companionChar.root.position.copy(companionPos);
+
+                charSelect.classList.remove('visible');
+                setTimeout(() => { charSelect.style.display = 'none'; }, 650);
+
+                uiHud.style.display = 'block';
+                topRightControls.style.display = 'flex';
+                gameStarted = true;
+            });
+        });
+
+        // Location button smoothly steers camera toward the sitting couple
+        let glideToSpot = false;
+        locBtn.addEventListener('click', () => {
+            const dx = SIT_SPOT.x - playerPos.x;
+            const dz = SIT_SPOT.z - playerPos.z;
+            yaw = Math.atan2(-dx, -dz);
+            pitch = 0.08;
+            glideToSpot = true;
+            setTimeout(() => { glideToSpot = false; }, 2400);
+        });
+
+        // Geometry merger & vertex color helpers (existing garden properties)
         function mergeGeometries(geos) {
             let totalVerts = 0;
             let totalIndices = 0;
@@ -683,13 +1148,11 @@
             return geo;
         }
 
-        // Photo-matched high-centered hybrid tea red roses
         function createRealisticRosePetal(width, height, cupDepth, curlOut, ruffleAmt, isOuter) {
             const geo = new THREE.PlaneGeometry(width, height, 3, 3);
             geo.translate(0, height * 0.5, 0);
             const pos = geo.attributes.position;
             const colors = new Float32Array(pos.count * 3);
-
             const deepCore = new THREE.Color(0x3a0010);
             const midCrimson = new THREE.Color(0xbd0636);
             const richMagenta = new THREE.Color(0xd90b42);
@@ -701,21 +1164,17 @@
                 let y = pos.getY(i);
                 const u = x / (width * 0.5);
                 const v = y / height;
-
                 const upperFlare = Math.sin(Math.pow(v, 0.58) * Math.PI);
                 x *= (0.34 + 0.88 * upperFlare);
-
                 const cup = (1.0 - Math.pow(u, 2.0)) * Math.sin(v * Math.PI * 0.92) * cupDepth;
                 const lipStart = isOuter ? 0.58 : 0.72;
                 const lipT = Math.max(0, (v - lipStart) / (1.0 - lipStart));
                 const edgeReflex = Math.pow(lipT, 1.9) * curlOut * (0.75 + 0.25 * (1.0 - u * u));
                 const ruffle = Math.sin(u * Math.PI * 2.2) * Math.pow(v, 2.4) * ruffleAmt;
                 pos.setXYZ(i, x, y, cup - edgeReflex + ruffle);
-
                 if (v < 0.25) tmp.copy(deepCore).lerp(midCrimson, v / 0.25);
                 else if (v < 0.72) tmp.copy(midCrimson).lerp(richMagenta, (v - 0.25) / 0.47);
                 else tmp.copy(richMagenta).lerp(curledEdge, (v - 0.72) / 0.28);
-
                 colors[i * 3] = tmp.r;
                 colors[i * 3 + 1] = tmp.g;
                 colors[i * 3 + 2] = tmp.b;
@@ -730,30 +1189,22 @@
             geo.translate(0, length * 0.5, 0);
             const pos = geo.attributes.position;
             const colors = new Float32Array(pos.count * 3);
-
             const baseCol = new THREE.Color(isSepal ? 0x62a828 : 0x163312);
             const midCol = new THREE.Color(isSepal ? 0x7acc33 : 0x204a19);
             const tipCol = new THREE.Color(isSepal ? 0x4b8a1f : 0x2d6122);
             const tmp = new THREE.Color();
-
             for (let i = 0; i < pos.count; i++) {
                 let x = pos.getX(i);
                 let y = pos.getY(i);
                 const u = x / (width * 0.5);
                 const v = y / length;
-
-                const taper = isSepal
-                    ? Math.pow(1.0 - v, 0.75) * 1.15
-                    : Math.sin(Math.pow(v, 0.72) * Math.PI);
+                const taper = isSepal ? Math.pow(1.0 - v, 0.75) * 1.15 : Math.sin(Math.pow(v, 0.72) * Math.PI);
                 x *= Math.max(0.05, taper);
-
                 const centerRib = Math.abs(u) * (isSepal ? 0.015 : 0.022);
                 const droop = -Math.pow(v, 2.0) * length * (isSepal ? 0.08 : 0.22);
                 pos.setXYZ(i, x, y, centerRib + droop);
-
                 if (v < 0.45) tmp.copy(baseCol).lerp(midCol, v / 0.45);
                 else tmp.copy(midCol).lerp(tipCol, (v - 0.45) / 0.55);
-
                 colors[i * 3] = tmp.r;
                 colors[i * 3 + 1] = tmp.g;
                 colors[i * 3 + 2] = tmp.b;
@@ -774,17 +1225,6 @@
             const stemGeo = new THREE.TubeGeometry(curve, 6, 0.019, 4, false);
             colorizeGeometry(stemGeo, 0x3b6e1d, 0x76c435, 0, 1.05);
             parts.push(stemGeo);
-
-            [0.28, 0.62].forEach((t, idx) => {
-                const pt = curve.getPoint(t);
-                const thorn = new THREE.ConeGeometry(0.011, 0.04, 3);
-                thorn.rotateZ(-Math.PI * 0.44);
-                thorn.rotateY(idx * 2.1);
-                thorn.translate(pt.x, pt.y, pt.z);
-                colorizeGeometry(thorn, 0x422416, 0x6b281c, pt.y - 0.03, pt.y + 0.03);
-                parts.push(thorn);
-            });
-
             [
                 { t: 0.44, rotY: 0.4, tilt: 0.88, scale: 1.15 },
                 { t: 0.64, rotY: 3.4, tilt: 0.80, scale: 1.08 },
@@ -795,42 +1235,28 @@
                     .multiply(new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z))
                     .multiply(new THREE.Matrix4().makeRotationY(cfg.rotY))
                     .multiply(new THREE.Matrix4().makeRotationX(cfg.tilt));
-
                 const stalk = new THREE.CylinderGeometry(0.006, 0.009, 0.22 * cfg.scale, 3);
                 stalk.translate(0, 0.11 * cfg.scale, 0);
                 colorizeGeometry(stalk, 0x3e6b21, 0x5c8f32, 0, 0.22 * cfg.scale);
                 stalk.applyMatrix4(mat);
                 parts.push(stalk);
-
                 const mainLeaf = createLeafletGeo(0.28 * cfg.scale, 0.19 * cfg.scale, false);
                 mainLeaf.rotateX(0.28);
                 mainLeaf.translate(0, 0.20 * cfg.scale, 0);
                 mainLeaf.applyMatrix4(mat);
                 parts.push(mainLeaf);
-
-                [-1, 1].forEach(side => {
-                    const sideLeaf = createLeafletGeo(0.21 * cfg.scale, 0.145 * cfg.scale, false);
-                    sideLeaf.rotateZ(side * -1.08);
-                    sideLeaf.rotateX(0.36);
-                    sideLeaf.translate(side * 0.02 * cfg.scale, 0.115 * cfg.scale, 0);
-                    sideLeaf.applyMatrix4(mat);
-                    parts.push(sideLeaf);
-                });
             });
-
             return mergeGeometries(parts);
         }
 
         function buildBloomedRoseHead() {
             const parts = [];
             const headY = 1.05;
-
             const receptacle = new THREE.SphereGeometry(0.056, 6, 4);
             receptacle.scale(1.0, 1.15, 1.0);
             receptacle.translate(0.004, headY + 0.015, 0.015);
             colorizeGeometry(receptacle, 0x5aa322, 0x7ecc35, headY - 0.05, headY + 0.07);
             parts.push(receptacle);
-
             for (let s = 0; s < 5; s++) {
                 const sepal = createLeafletGeo(0.20, 0.068, true);
                 sepal.rotateX(0.38);
@@ -838,23 +1264,21 @@
                 sepal.translate(0.004, headY + 0.01, 0.015);
                 parts.push(sepal);
             }
-
             const totalPetals = 16;
             const goldenAngle = 2.39996;
             for (let i = 0; i < totalPetals; i++) {
                 const p = i / (totalPetals - 1);
                 const isOuter = p > 0.60;
-                const width = 0.125 + Math.pow(p, 0.78) * 0.17;
-                const height = 0.23 + p * 0.055;
-                const cupDepth = 0.048 + Math.sin(p * Math.PI) * 0.022;
-                const curlOut = isOuter ? (0.045 + (p - 0.60) * 0.19) : (0.008 + p * 0.022);
-                const ruffleAmt = 0.004 + p * 0.009;
-
-                const petal = createRealisticRosePetal(width, height, cupDepth, curlOut, ruffleAmt, isOuter);
-                const tiltOut = isOuter ? (0.32 + (p - 0.60) * 0.72) : (0.06 + p * 0.28);
-                const radius = 0.012 + Math.pow(p, 0.85) * 0.062;
-                petal.rotateX(tiltOut);
-                petal.translate(0, 0, radius);
+                const petal = createRealisticRosePetal(
+                    0.125 + Math.pow(p, 0.78) * 0.17,
+                    0.23 + p * 0.055,
+                    0.048 + Math.sin(p * Math.PI) * 0.022,
+                    isOuter ? (0.045 + (p - 0.60) * 0.19) : (0.008 + p * 0.022),
+                    0.004 + p * 0.009,
+                    isOuter
+                );
+                petal.rotateX(isOuter ? (0.32 + (p - 0.60) * 0.72) : (0.06 + p * 0.28));
+                petal.translate(0, 0, 0.012 + Math.pow(p, 0.85) * 0.062);
                 petal.rotateY(i * goldenAngle);
                 petal.translate(0.004, headY + 0.032 + (1 - p) * 0.012, 0.015);
                 parts.push(petal);
@@ -865,13 +1289,11 @@
         function buildRosebudHead() {
             const parts = [];
             const headY = 1.05;
-
             const receptacle = new THREE.SphereGeometry(0.046, 6, 4);
             receptacle.scale(1.0, 1.25, 1.0);
             receptacle.translate(0.004, headY + 0.015, 0.015);
             colorizeGeometry(receptacle, 0x5aa322, 0x7ecc35, headY - 0.04, headY + 0.06);
             parts.push(receptacle);
-
             for (let s = 0; s < 5; s++) {
                 const sepal = createLeafletGeo(0.21, 0.056, true);
                 sepal.rotateX(0.20);
@@ -879,17 +1301,9 @@
                 sepal.translate(0.004, headY + 0.01, 0.015);
                 parts.push(sepal);
             }
-
             for (let i = 0; i < 6; i++) {
                 const p = i / 5;
-                const petal = createRealisticRosePetal(
-                    0.115 + p * 0.055,
-                    0.22 + p * 0.03,
-                    0.052,
-                    0.008 + p * 0.018,
-                    0.003,
-                    false
-                );
+                const petal = createRealisticRosePetal(0.115 + p * 0.055, 0.22 + p * 0.03, 0.052, 0.008 + p * 0.018, 0.003, false);
                 petal.rotateX(-0.08 + p * 0.22);
                 petal.translate(0, 0, 0.01 + p * 0.022);
                 petal.rotateY(i * 2.38);
@@ -932,12 +1346,10 @@
             stem.translate(0, h * 0.5, 0);
             colorizeGeometry(stem, 0x1b4512, 0x3b7d26, 0, h);
             parts.push(stem);
-
             const center = new THREE.SphereGeometry(0.017, 4, 3);
             center.translate(0, h + 0.004, 0);
             colorizeGeometry(center, centerHex, centerHex, h - 0.02, h + 0.03);
             parts.push(center);
-
             for (let p = 0; p < 5; p++) {
                 const petal = new THREE.PlaneGeometry(0.044, 0.056, 1, 1);
                 petal.translate(0, 0.03, 0);
@@ -962,43 +1374,33 @@
             buildColoredWildflowerGeo(0xf43f5e, 0xfde047)
         ];
 
-        // GPU Wind Shader (MeshBasicMaterial removes black square artifacts)
         const windUniforms = { uTime: { value: 0 } };
-        const plantMaterial = new THREE.MeshBasicMaterial({
-            vertexColors: true,
-            side: THREE.DoubleSide
-        });
-
+        const plantMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
         plantMaterial.onBeforeCompile = (shader) => {
             shader.uniforms.uTime = windUniforms.uTime;
-            shader.vertexShader = `
-                uniform float uTime;
-                ${shader.vertexShader}
-            `.replace(
+            shader.vertexShader = `uniform float uTime;\n${shader.vertexShader}`.replace(
                 `#include <begin_vertex>`,
                 `#include <begin_vertex>
                 vec4 worldOrigin = vec4(0.0, 0.0, 0.0, 1.0);
                 #ifdef USE_INSTANCING
                     worldOrigin = instanceMatrix * worldOrigin;
                 #endif
-                float wave1 = sin(uTime * 1.95 + worldOrigin.x * 0.22 + worldOrigin.z * 0.16);
-                float wave2 = cos(uTime * 3.15 + worldOrigin.x * 0.45 - worldOrigin.z * 0.35) * 0.35;
-                float gust = (wave1 + wave2 + 0.35);
-                float bendFactor = pow(max(0.0, position.y), 1.65) * 0.115;
+                float wave1 = sin(uTime * 1.45 + worldOrigin.x * 0.22 + worldOrigin.z * 0.16);
+                float wave2 = cos(uTime * 2.4 + worldOrigin.x * 0.45 - worldOrigin.z * 0.35) * 0.35;
+                float gust = (wave1 + wave2 + 0.3);
+                float bendFactor = pow(max(0.0, position.y), 1.65) * 0.105;
                 transformed.x += gust * bendFactor;
-                transformed.z += gust * bendFactor * 0.55;
-                `
+                transformed.z += gust * bendFactor * 0.55;`
             );
         };
 
-        // 420 GPU-animated colorful butterflies
+        // 420 Butterflies
         function buildButterflyGeometry() {
             const parts = [];
             const body = new THREE.CylinderGeometry(0.006, 0.004, 0.09, 4);
             body.rotateX(Math.PI / 2);
             colorizeGeometry(body, 0x1a120e, 0x2e211b, -0.05, 0.05);
             parts.push(body);
-
             [-1, 1].forEach(side => {
                 const forewing = new THREE.PlaneGeometry(0.11, 0.085, 2, 1);
                 forewing.translate(side * 0.055, 0, -0.015);
@@ -1008,9 +1410,7 @@
                     const spanT = Math.abs(fPos.getX(i)) / 0.11;
                     fPos.setZ(i, fPos.getZ(i) * (1.0 - spanT * 0.35) - spanT * 0.02);
                     const shade = spanT > 0.82 ? 0.25 : 1.0;
-                    fCol[i * 3] = shade;
-                    fCol[i * 3 + 1] = shade;
-                    fCol[i * 3 + 2] = shade;
+                    fCol[i * 3] = shade; fCol[i * 3 + 1] = shade; fCol[i * 3 + 2] = shade;
                 }
                 forewing.setAttribute('color', new THREE.BufferAttribute(fCol, 3));
                 forewing.rotateX(-Math.PI / 2);
@@ -1024,31 +1424,21 @@
                 for (let i = 0; i < hPos.count; i++) {
                     const spanT = Math.abs(hPos.getX(i)) / 0.085;
                     const shade = spanT > 0.82 ? 0.3 : 0.92;
-                    hCol[i * 3] = shade;
-                    hCol[i * 3 + 1] = shade;
-                    hCol[i * 3 + 2] = shade;
+                    hCol[i * 3] = shade; hCol[i * 3 + 1] = shade; hCol[i * 3 + 2] = shade;
                 }
                 hindwing.setAttribute('color', new THREE.BufferAttribute(hCol, 3));
                 hindwing.rotateX(-Math.PI / 2);
                 hindwing.computeVertexNormals();
                 parts.push(hindwing);
             });
-
             return mergeGeometries(parts);
         }
 
         const butterflyGeo = buildButterflyGeometry();
-        const butterflyMat = new THREE.MeshBasicMaterial({
-            vertexColors: true,
-            side: THREE.DoubleSide
-        });
-
+        const butterflyMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
         butterflyMat.onBeforeCompile = (shader) => {
             shader.uniforms.uTime = windUniforms.uTime;
-            shader.vertexShader = `
-                uniform float uTime;
-                ${shader.vertexShader}
-            `.replace(
+            shader.vertexShader = `uniform float uTime;\n${shader.vertexShader}`.replace(
                 `#include <begin_vertex>`,
                 `#include <begin_vertex>
                 vec4 bOrigin = vec4(0.0, 0.0, 0.0, 1.0);
@@ -1056,28 +1446,20 @@
                     bOrigin = instanceMatrix * bOrigin;
                 #endif
                 float phase = bOrigin.x * 1.7 + bOrigin.z * 2.3;
-                float flap = sin(uTime * 15.5 + phase) * 0.88 + 0.15;
+                float flap = sin(uTime * 13.5 + phase) * 0.88 + 0.15;
                 float wingDist = abs(position.x);
                 float sideSign = sign(position.x);
                 if (wingDist > 0.008) {
-                    float c = cos(flap);
-                    float s = sin(flap);
-                    transformed.x = wingDist * c * sideSign;
-                    transformed.y = position.y + wingDist * s;
-                }
-                `
+                    transformed.x = wingDist * cos(flap) * sideSign;
+                    transformed.y = position.y + wingDist * sin(flap);
+                }`
             );
         };
 
         const BUTTERFLY_COUNT = 420;
         const butterflyInst = new THREE.InstancedMesh(butterflyGeo, butterflyMat, BUTTERFLY_COUNT);
         butterflyInst.frustumCulled = false;
-
-        const butterflyPalette = [
-            0xff9f1c, 0x38bdf8, 0xfef08a, 0xf472b6,
-            0xc084fc, 0xffffff, 0xfb7185, 0x34d399
-        ].map(hex => new THREE.Color(hex));
-
+        const butterflyPalette = [0xff9f1c, 0x38bdf8, 0xfef08a, 0xf472b6, 0xc084fc, 0xffffff, 0xfb7185, 0x34d399].map(h => new THREE.Color(h));
         const butterflyData = [];
         for (let i = 0; i < BUTTERFLY_COUNT; i++) {
             butterflyInst.setColorAt(i, butterflyPalette[i % butterflyPalette.length]);
@@ -1086,7 +1468,7 @@
                 oz: (Math.random() - 0.5) * 52,
                 baseH: 0.45 + Math.random() * 2.3,
                 radius: 1.2 + Math.random() * 3.5,
-                speed: 0.6 + Math.random() * 1.1,
+                speed: 0.5 + Math.random() * 0.8,
                 phase: Math.random() * Math.PI * 2,
                 scale: 0.75 + Math.random() * 0.65
             });
@@ -1094,17 +1476,16 @@
         butterflyInst.instanceColor.needsUpdate = true;
         scene.add(butterflyInst);
 
-        // 120 Drifting red rose petals
+        // 120 Drifting petals
         const PETAL_COUNT = 120;
         const driftingPetalGeo = createRealisticRosePetal(0.08, 0.095, 0.022, 0.018, 0.004, true);
-        const driftingPetalMat = new THREE.MeshBasicMaterial({
-            vertexColors: true,
-            side: THREE.DoubleSide
-        });
-        const driftingPetals = new THREE.InstancedMesh(driftingPetalGeo, driftingPetalMat, PETAL_COUNT);
+        const driftingPetals = new THREE.InstancedMesh(
+            driftingPetalGeo,
+            new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+            PETAL_COUNT
+        );
         driftingPetals.frustumCulled = false;
         scene.add(driftingPetals);
-
         const petalData = [];
         for (let i = 0; i < PETAL_COUNT; i++) {
             petalData.push({
@@ -1112,16 +1493,15 @@
                 oy: 0.35 + Math.random() * 4.5,
                 oz: (Math.random() - 0.5) * 40,
                 phase: Math.random() * Math.PI * 2,
-                speed: 0.7 + Math.random() * 0.9
+                speed: 0.55 + Math.random() * 0.7
             });
         }
 
-        // Chunk-based infinite terrain & vegetation system
+        // Chunk-based infinite terrain
         const CHUNK_SIZE = 24;
         const RENDER_DISTANCE = 2;
         const activeChunks = new Map();
         const dummy = new THREE.Object3D();
-
         const valleyLowColor = new THREE.Color(0x2e6620);
         const valleyMidColor = new THREE.Color(0x559633);
         const valleyHighColor = new THREE.Color(0x83ad52);
@@ -1131,11 +1511,8 @@
             const chunkGroup = new THREE.Group();
             const startX = cx * CHUNK_SIZE;
             const startZ = cz * CHUNK_SIZE;
-
-            const segments = 10;
-            const planeGeo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, segments, segments);
+            const planeGeo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, 10, 10);
             planeGeo.rotateX(-Math.PI / 2);
-
             const posAttr = planeGeo.attributes.position;
             const vColors = new Float32Array(posAttr.count * 3);
             for (let i = 0; i < posAttr.count; i++) {
@@ -1143,18 +1520,13 @@
                 const vz = posAttr.getZ(i) + startZ + CHUNK_SIZE / 2;
                 const vy = getTerrainHeight(vx, vz);
                 posAttr.setY(i, vy);
-
                 const t = Math.max(0, Math.min(1, (vy + 1.2) / 10.5));
                 if (t < 0.45) tmpColor.copy(valleyLowColor).lerp(valleyMidColor, t / 0.45);
                 else tmpColor.copy(valleyMidColor).lerp(valleyHighColor, (t - 0.45) / 0.55);
-
-                vColors[i * 3] = tmpColor.r;
-                vColors[i * 3 + 1] = tmpColor.g;
-                vColors[i * 3 + 2] = tmpColor.b;
+                vColors[i * 3] = tmpColor.r; vColors[i * 3 + 1] = tmpColor.g; vColors[i * 3 + 2] = tmpColor.b;
             }
             planeGeo.setAttribute('color', new THREE.BufferAttribute(vColors, 3));
             planeGeo.computeVertexNormals();
-
             const groundMesh = new THREE.Mesh(planeGeo, groundMat);
             groundMesh.position.set(startX + CHUNK_SIZE / 2, 0, startZ + CHUNK_SIZE / 2);
             chunkGroup.add(groundMesh);
@@ -1164,31 +1536,25 @@
             const grassTransforms = [];
             const flowerBuckets = [[], [], [], [], [], [], [], []];
 
-            for (let i = 0; i < 405; i++) {
+            for (let i = 0; i < 380; i++) {
                 const rx = startX + pseudoRandom(cx * 100 + i, cz) * CHUNK_SIZE;
                 const rz = startZ + pseudoRandom(cx, cz * 100 + i) * CHUNK_SIZE;
+                if (Math.hypot(rx - SIT_SPOT.x, rz - SIT_SPOT.z) < 2.2) continue;
                 if (Math.abs(rx) > 48 && pseudoRandom(rx, rz) > 0.3) continue;
-
                 const ry = getTerrainHeight(rx, rz);
                 const seed = pseudoRandom(rx * 1.7, rz * 2.3);
                 dummy.position.set(rx, ry - 0.03, rz);
-                dummy.rotation.set(
-                    (pseudoRandom(rx, i) - 0.5) * 0.16,
-                    seed * Math.PI * 2,
-                    (pseudoRandom(rz, i) - 0.5) * 0.16
-                );
+                dummy.rotation.set((pseudoRandom(rx, i) - 0.5) * 0.16, seed * Math.PI * 2, (pseudoRandom(rz, i) - 0.5) * 0.16);
                 dummy.scale.setScalar(0.88 + pseudoRandom(rz, rx) * 0.52);
                 dummy.updateMatrix();
-
                 if (seed > 0.34) bloomTransforms.push(dummy.matrix.clone());
                 else budTransforms.push(dummy.matrix.clone());
             }
 
-            for (let g = 0; g < 120; g++) {
+            for (let g = 0; g < 110; g++) {
                 const gx = startX + pseudoRandom(cx * 53 + g, cz * 19) * CHUNK_SIZE;
                 const gz = startZ + pseudoRandom(cx * 17, cz * 61 + g) * CHUNK_SIZE;
                 if (Math.abs(gx) > 44) continue;
-
                 dummy.position.set(gx, getTerrainHeight(gx, gz) - 0.02, gz);
                 dummy.rotation.set(0, pseudoRandom(gx, gz) * Math.PI * 2, 0);
                 dummy.scale.setScalar(0.78 + pseudoRandom(gz, gx) * 0.92);
@@ -1196,19 +1562,14 @@
                 grassTransforms.push(dummy.matrix.clone());
             }
 
-            for (let f = 0; f < 600; f++) {
+            for (let f = 0; f < 560; f++) {
                 const fx = startX + pseudoRandom(cx * 31 + f * 1.3, cz * 71 + f * 0.7) * CHUNK_SIZE;
                 const fz = startZ + pseudoRandom(cx * 89 + f * 0.9, cz * 29 + f * 1.7) * CHUNK_SIZE;
                 if (Math.abs(fx) > 44) continue;
-
                 const fSeed = pseudoRandom(fx * 2.1, fz * 1.9);
                 const bucketIdx = Math.floor(fSeed * wildflowerGeos.length);
                 dummy.position.set(fx, getTerrainHeight(fx, fz) - 0.01, fz);
-                dummy.rotation.set(
-                    (pseudoRandom(fx, f) - 0.5) * 0.22,
-                    fSeed * Math.PI * 2,
-                    (pseudoRandom(fz, f) - 0.5) * 0.22
-                );
+                dummy.rotation.set((pseudoRandom(fx, f) - 0.5) * 0.22, fSeed * Math.PI * 2, (pseudoRandom(fz, f) - 0.5) * 0.22);
                 dummy.scale.setScalar(0.75 + pseudoRandom(fz, fx) * 0.85);
                 dummy.updateMatrix();
                 flowerBuckets[bucketIdx].push(dummy.matrix.clone());
@@ -1242,10 +1603,9 @@
         }
 
         function updateChunks() {
-            const pcx = Math.floor(camera.position.x / CHUNK_SIZE);
-            const pcz = Math.floor(camera.position.z / CHUNK_SIZE);
+            const pcx = Math.floor(playerPos.x / CHUNK_SIZE);
+            const pcz = Math.floor(playerPos.z / CHUNK_SIZE);
             const needed = new Set();
-
             for (let x = pcx - RENDER_DISTANCE; x <= pcx + RENDER_DISTANCE; x++) {
                 for (let z = pcz - RENDER_DISTANCE; z <= pcz + RENDER_DISTANCE; z++) {
                     const key = `${x},${z}`;
@@ -1264,19 +1624,17 @@
         // Mobile virtual joystick & desktop keyboard controls
         const joyBase = document.getElementById('joy-base');
         const joyKnob = document.getElementById('joy-knob');
-
         let moveTouchId = null;
         let moveOrigin = { x: 0, y: 0 };
         let moveVector = { x: 0, y: 0 };
         let lookTouchId = null;
         let lastLook = { x: 0, y: 0 };
-
         let yaw = 0;
-        let pitch = 0.02;
+        let pitch = 0.16;
         const maxJoyRadius = 44;
 
         window.addEventListener('touchstart', (e) => {
-            if (introActive) return;
+            if (!gameStarted) return;
             for (const touch of e.changedTouches) {
                 if (touch.clientX < window.innerWidth * 0.5 && moveTouchId === null) {
                     moveTouchId = touch.identifier;
@@ -1294,7 +1652,7 @@
         }, { passive: false });
 
         window.addEventListener('touchmove', (e) => {
-            if (introActive) return;
+            if (!gameStarted) return;
             e.preventDefault();
             for (const touch of e.changedTouches) {
                 if (touch.identifier === moveTouchId) {
@@ -1312,9 +1670,9 @@
                     const dx = touch.clientX - lastLook.x;
                     const dy = touch.clientY - lastLook.y;
                     lastLook = { x: touch.clientX, y: touch.clientY };
-                    yaw -= dx * 0.0055;
-                    pitch -= dy * 0.0055;
-                    pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
+                    yaw -= dx * 0.0042;
+                    pitch -= dy * 0.0038;
+                    pitch = Math.max(-0.18, Math.min(0.68, pitch));
                 }
             }
         }, { passive: false });
@@ -1343,16 +1701,30 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
-        // 60 FPS Animation Loop
+        // Cinematic slow & dramatic animation loop
         const clock = new THREE.Clock();
-        const SIGN_INTERVAL_DIST = 0.85 * 10;
+        const SIGN_INTERVAL_DIST = 11.5;
         let distanceSinceLastSign = 0;
         let signSideToggle = 1;
         const lastPos = new THREE.Vector3(0, 0, 0);
         const forwardVec = new THREE.Vector3();
         const rightVec = new THREE.Vector3();
+        const velVec = new THREE.Vector3();
+        const desiredVel = new THREE.Vector3();
+        const pinWorld = new THREE.Vector3();
+        const camLookTarget = new THREE.Vector3();
+        const camTargetPos = new THREE.Vector3();
 
-        spawnGardenStakeSign(0.95, -3.0, -0.22);
+        spawnGardenStakeSign(1.4, -4.2, -0.25);
+
+        function animateWalkCycle(charObj, speedMag, time) {
+            const stride = Math.sin(time * 5.2) * Math.min(0.55, speedMag * 0.22);
+            charObj.leftLeg.rotation.x = stride;
+            charObj.rightLeg.rotation.x = -stride;
+            charObj.leftArm.rotation.x = -stride * 0.65;
+            charObj.rightArm.rotation.x = stride * 0.65;
+            charObj.bodyGroup.position.y = Math.abs(Math.sin(time * 5.2)) * Math.min(0.055, speedMag * 0.018);
+        }
 
         function animate() {
             requestAnimationFrame(animate);
@@ -1361,29 +1733,102 @@
 
             windUniforms.uTime.value = time;
 
+            // Gentle beacon pulse around the sitting couple
+            beaconRing.scale.setScalar(1 + Math.sin(time * 2.2) * 0.08);
+            kuldeepSit.head.rotation.y = 0.12 + Math.sin(time * 0.8) * 0.08;
+            tahreemSit.head.rotation.y = -0.14 - Math.sin(time * 0.8) * 0.08;
+
+            // Slow cinematic movement with smooth inertia
+            const maxSpeed = 3.4;
+            forwardVec.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+            rightVec.set(Math.cos(yaw), 0, -Math.sin(yaw));
+
+            let fwd = 0;
+            let rgt = 0;
+            if (gameStarted) {
+                fwd = -moveVector.y;
+                rgt = moveVector.x;
+                if (keys['KeyW'] || keys['ArrowUp']) fwd += 1;
+                if (keys['KeyS'] || keys['ArrowDown']) fwd -= 1;
+                if (keys['KeyD'] || keys['ArrowRight']) rgt += 1;
+                if (keys['KeyA'] || keys['ArrowLeft']) rgt -= 1;
+                if (glideToSpot) fwd = 0.85;
+            }
+
+            desiredVel.set(0, 0, 0)
+                .addScaledVector(forwardVec, fwd * maxSpeed)
+                .addScaledVector(rightVec, rgt * maxSpeed);
+
+            velVec.lerp(desiredVel, 1 - Math.exp(-3.2 * delta));
+            playerPos.addScaledVector(velVec, delta);
+            playerPos.y = getTerrainHeight(playerPos.x, playerPos.z);
+
+            const playerSpeed = Math.hypot(velVec.x, velVec.z);
+            playerChar.root.position.copy(playerPos);
+            if (playerSpeed > 0.08) {
+                const targetYaw = Math.atan2(velVec.x, velVec.z);
+                playerChar.root.rotation.y += (targetYaw - playerChar.root.rotation.y) * Math.min(1, delta * 5.0);
+            }
+            animateWalkCycle(playerChar, playerSpeed, time);
+
+            // Second character automatically walks with the first one
+            const followOffset = new THREE.Vector3(
+                -Math.sin(playerChar.root.rotation.y) * 1.15 + Math.cos(playerChar.root.rotation.y) * 0.92,
+                0,
+                -Math.cos(playerChar.root.rotation.y) * 1.15 - Math.sin(playerChar.root.rotation.y) * 0.92
+            );
+            const targetCompX = playerPos.x + followOffset.x;
+            const targetCompZ = playerPos.z + followOffset.z;
+            const cdx = targetCompX - companionPos.x;
+            const cdz = targetCompZ - companionPos.z;
+            const cDist = Math.hypot(cdx, cdz);
+
+            if (cDist > 0.15) {
+                const cStep = Math.min(cDist, maxSpeed * 0.96 * delta * Math.min(1.5, cDist));
+                companionPos.x += (cdx / cDist) * cStep;
+                companionPos.z += (cdz / cDist) * cStep;
+                const cYaw = Math.atan2(cdx, cdz);
+                companionChar.root.rotation.y += (cYaw - companionChar.root.rotation.y) * Math.min(1, delta * 4.5);
+                animateWalkCycle(companionChar, cStep / Math.max(0.001, delta), time + 0.9);
+            } else {
+                animateWalkCycle(companionChar, 0, time);
+            }
+            companionPos.y = getTerrainHeight(companionPos.x, companionPos.z);
+            companionChar.root.position.copy(companionPos);
+
+            // Smooth dramatic 3rd-person follow camera
+            const camDist = gameStarted ? 4.4 : 6.2;
+            const camHeight = gameStarted ? 2.05 + Math.sin(pitch) * 2.2 : 2.8;
+            camTargetPos.set(
+                playerPos.x + Math.sin(yaw) * camDist,
+                playerPos.y + Math.max(0.95, camHeight),
+                playerPos.z + Math.cos(yaw) * camDist
+            );
+            camera.position.lerp(camTargetPos, 1 - Math.exp(-3.6 * delta));
+            camLookTarget.set(playerPos.x, playerPos.y + 1.25, playerPos.z);
+            camera.lookAt(camLookTarget);
+
+            // Update sky, sun, clouds around camera
             skyDome.position.copy(camera.position);
-            sunGroup.position.set(camera.position.x, camera.position.y + 22, camera.position.z - 165);
+            sunGroup.position.set(camera.position.x, camera.position.y + 18, camera.position.z - 165);
             cloudContainer.position.set(camera.position.x, 0, camera.position.z);
             for (let i = 0; i < clouds.length; i++) {
                 const c = clouds[i];
                 c.mesh.position.x = ((c.ox + time * c.speed + 110) % 220) - 110;
             }
 
+            // Butterflies & petals
             for (let i = 0; i < BUTTERFLY_COUNT; i++) {
                 const b = butterflyData[i];
                 const t = time * b.speed + b.phase;
-                const localX = ((b.ox + Math.cos(t) * b.radius + time * 0.45 + 26) % 52) - 26;
+                const localX = ((b.ox + Math.cos(t) * b.radius + time * 0.35 + 26) % 52) - 26;
                 const localZ = ((b.oz + Math.sin(t * 1.15) * b.radius + 26) % 52) - 26;
-                const wx = camera.position.x + localX;
-                const wz = camera.position.z + localZ;
-                const wy = getTerrainHeight(wx, wz) + b.baseH + Math.sin(t * 2.4) * 0.35;
-
-                const vx = -Math.sin(t) * b.radius + 0.45;
-                const vz = Math.cos(t * 1.15) * b.radius * 1.15;
-                const heading = Math.atan2(vx, vz);
-
+                const wx = playerPos.x + localX;
+                const wz = playerPos.z + localZ;
+                const wy = getTerrainHeight(wx, wz) + b.baseH + Math.sin(t * 2.0) * 0.32;
+                const heading = Math.atan2(-Math.sin(t) * b.radius + 0.35, Math.cos(t * 1.15) * b.radius * 1.15);
                 dummy.position.set(wx, wy, wz);
-                dummy.rotation.set(Math.sin(t * 2.4) * 0.15, heading, Math.cos(t) * 0.18);
+                dummy.rotation.set(Math.sin(t * 2.0) * 0.14, heading, Math.cos(t) * 0.16);
                 dummy.scale.setScalar(b.scale);
                 dummy.updateMatrix();
                 butterflyInst.setMatrixAt(i, dummy.matrix);
@@ -1392,54 +1837,48 @@
 
             for (let i = 0; i < PETAL_COUNT; i++) {
                 const p = petalData[i];
-                const dx = ((p.ox + time * p.speed * 2.3 + 20) % 40) - 20;
-                const dz = ((p.oz + Math.sin(time * 0.7 + p.phase) * 3.5 + 20) % 40) - 20;
-                const wx = camera.position.x + dx;
-                const wz = camera.position.z + dz;
-                const wy = getTerrainHeight(wx, wz) + 0.3 + ((p.oy - time * 0.35 + 4.5) % 4.5);
-
+                const dx = ((p.ox + time * p.speed * 1.6 + 20) % 40) - 20;
+                const dz = ((p.oz + Math.sin(time * 0.6 + p.phase) * 3.0 + 20) % 40) - 20;
+                const wx = playerPos.x + dx;
+                const wz = playerPos.z + dz;
+                const wy = getTerrainHeight(wx, wz) + 0.3 + ((p.oy - time * 0.28 + 4.5) % 4.5);
                 dummy.position.set(wx, wy, wz);
-                dummy.rotation.set(time * 1.9 + p.phase, time * 1.4 + p.phase, Math.sin(time * 2.2 + p.phase) * 0.8);
+                dummy.rotation.set(time * 1.4 + p.phase, time * 1.1 + p.phase, Math.sin(time * 1.7 + p.phase) * 0.7);
                 dummy.scale.setScalar(1);
                 dummy.updateMatrix();
                 driftingPetals.setMatrixAt(i, dummy.matrix);
             }
             driftingPetals.instanceMatrix.needsUpdate = true;
 
-            camera.rotation.order = 'YXZ';
-            camera.rotation.y = yaw;
-            camera.rotation.x = pitch;
-
-            const speed = 7.5;
-            forwardVec.set(-Math.sin(yaw), 0, -Math.cos(yaw));
-            rightVec.set(Math.cos(yaw), 0, -Math.sin(yaw));
-
-            let fwd = -moveVector.y;
-            let rgt = moveVector.x;
-            if (keys['KeyW'] || keys['ArrowUp']) fwd += 1;
-            if (keys['KeyS'] || keys['ArrowDown']) fwd -= 1;
-            if (keys['KeyD'] || keys['ArrowRight']) rgt += 1;
-            if (keys['KeyA'] || keys['ArrowLeft']) rgt -= 1;
-
-            camera.position.addScaledVector(forwardVec, fwd * speed * delta);
-            camera.position.addScaledVector(rightVec, rgt * speed * delta);
-
-            const movedDist = Math.hypot(camera.position.x - lastPos.x, camera.position.z - lastPos.z);
+            // Spawn wooden signs along the path
+            const movedDist = Math.hypot(playerPos.x - lastPos.x, playerPos.z - lastPos.z);
             distanceSinceLastSign += movedDist;
-            lastPos.copy(camera.position);
-
+            lastPos.copy(playerPos);
             if (distanceSinceLastSign >= SIGN_INTERVAL_DIST) {
                 distanceSinceLastSign = 0;
-                const signX = camera.position.x + forwardVec.x * 2.7 + rightVec.x * (1.1 * signSideToggle);
-                const signZ = camera.position.z + forwardVec.z * 2.7 + rightVec.z * (1.1 * signSideToggle);
-                const faceYaw = Math.atan2(camera.position.x - signX, camera.position.z - signZ);
-                spawnGardenStakeSign(signX, signZ, faceYaw);
+                const sx = playerPos.x + forwardVec.x * 4.5 + rightVec.x * (1.8 * signSideToggle);
+                const sz = playerPos.z + forwardVec.z * 4.5 + rightVec.z * (1.8 * signSideToggle);
+                spawnGardenStakeSign(sx, sz, Math.atan2(playerPos.x - sx, playerPos.z - sz));
                 signSideToggle *= -1;
             }
 
-            const groundY = getTerrainHeight(camera.position.x, camera.position.z);
-            const bob = (Math.abs(fwd) > 0.05 || Math.abs(rgt) > 0.05) ? Math.sin(time * 9) * 0.06 : 0;
-            camera.position.y += ((groundY + 1.65 + bob) - camera.position.y) * 0.15;
+            // Update floating 📍 pin and distance button for the sitting couple
+            if (gameStarted) {
+                const distToSpot = Math.round(Math.hypot(SIT_SPOT.x - playerPos.x, SIT_SPOT.z - playerPos.z));
+                locDistEl.textContent = distToSpot <= 3 ? 'Here' : `${distToSpot}m`;
+
+                pinWorld.set(SIT_SPOT.x, SIT_SPOT.y + 2.2, SIT_SPOT.z);
+                pinWorld.project(camera);
+                if (pinWorld.z < 1 && distToSpot > 3) {
+                    const px = (pinWorld.x * 0.5 + 0.5) * window.innerWidth;
+                    const py = (-pinWorld.y * 0.5 + 0.5) * window.innerHeight;
+                    spotPin.style.display = 'block';
+                    spotPin.style.left = `${Math.max(40, Math.min(window.innerWidth - 40, px))}px`;
+                    spotPin.style.top = `${Math.max(60, Math.min(window.innerHeight - 40, py))}px`;
+                } else {
+                    spotPin.style.display = 'none';
+                }
+            }
 
             updateChunks();
             renderer.render(scene, camera);
